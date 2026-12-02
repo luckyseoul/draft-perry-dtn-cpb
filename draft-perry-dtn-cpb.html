@@ -39,14 +39,14 @@
 <meta content="draft-perry-dtn-cpb-00" name="ietf.draft">
 <!-- Generator version information:
   xml2rfc 3.35.0
-    Python 3.12.3
+    Python 3.14.4
     ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.3
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.14.8
+    platformdirs 4.14.9
     pycountry 26.2.16
     PyYAML 6.0.4
     requests 2.34.2
@@ -2065,8 +2065,11 @@ li > p:last-of-type:only-child {
 <p id="section-3.2-4">
           The following annotated hex shows a CPB with default probability
           0.75 and a per-path probability of 1.0 for next-hop node 100.
-          CRC type 0 omits the CRC. This example shows the canonical block
-          alone; a surrounding bundle and any BIB are not shown:<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+          CRC type 0 omits the CRC. Processing flags are 0x11 because this
+          CPB is not the target of a primary-binding BIB
+          (<a href="#block-processing-flags" class="auto internal xref">Section 3.2.1</a>). This example shows the
+          canonical block alone; a surrounding bundle and any BIB are not
+          shown:<a href="#section-3.2-4" class="pilcrow">¶</a></p>
 <span id="name-cpb-concrete-example-type-h"></span><div id="fig-listing-2">
 <figure id="figure-2">
           <div class="lang-hex sourcecode" id="section-3.2-5.1">
@@ -2298,9 +2301,13 @@ metric-type = &amp;(
 <ul class="normal">
 <li class="normal" id="section-3.2.1-2.1">
               <strong>Bit 0 (0x01): Replicate in all fragments:</strong>
-                Implementers <span class="bcp14">MUST</span> set this bit so that if a
-                bundle with a CPB is fragmented during transmission, each
-                fragment carries a copy of the CPB.<a href="#section-3.2.1-2.1" class="pilcrow">¶</a>
+                A CPB that is not the target of a BIB bound to the primary
+                block <span class="bcp14">MUST</span> set this bit, so each fragment
+                carries the advisory block. A CPB that is a target of such
+                a BIB <span class="bcp14">MUST NOT</span> set this bit. Copies of that
+                block cannot be verified before reassembly
+                (<span>[<a href="#RFC9173" class="cite xref">RFC9173</a>]</span> Section 6.5). The block stays in
+                one fragment and is usable again after reassembly.<a href="#section-3.2.1-2.1" class="pilcrow">¶</a>
 </li>
             <li class="normal" id="section-3.2.1-2.2">
               <strong>Bit 4 (0x10): Discard block if it can't be
@@ -2325,8 +2332,10 @@ metric-type = &amp;(
 </li>
           </ul>
 <p id="section-3.2.1-3">
-            In practice, both flags set means the block processing flags byte
-            is set to 0x11 (binary 00010001).<a href="#section-3.2.1-3" class="pilcrow">¶</a></p>
+            An unprotected CPB therefore uses block processing flags 0x11
+            (binary 00010001): bit 0 and bit 4. A CPB targeted by a
+            primary-binding BIB uses flags 0x10 (binary 00010000): bit 4
+            only.<a href="#section-3.2.1-3" class="pilcrow">¶</a></p>
 <p id="section-3.2.1-4"><strong>Path-entry handling under fragmentation:</strong> A
             fragmenting node <span class="bcp14">MUST NOT</span> modify a CPB covered by
             a BPSec security operation, including pruning entries or
@@ -2341,10 +2350,20 @@ metric-type = &amp;(
             node <span class="bcp14">MUST</span> recalculate that CRC.<a href="#section-3.2.1-4" class="pilcrow">¶</a></p>
 <p id="section-3.2.1-5">
             CPB replication does not by itself replicate a protecting BIB.
-            When creating a BIB whose sole target is a CPB, the security
-            source <span class="bcp14">SHOULD</span> set the BIB's "replicate in every
-            fragment" flag before computing its security result. Replication
-            and processing of BIBs with additional targets follow
+            The BIB's "replicate in every fragment" flag is separate from
+            the CPB flag. When that BIB binds the CPB to the primary block,
+            as authenticated routing use requires in
+            <a href="#integrity-protection" class="auto internal xref">Section 7.3</a>, the security source
+            <span class="bcp14">MUST NOT</span> set the BIB flag. A copy of that BIB
+            cannot be verified before reassembly
+            (<span>[<a href="#RFC9173" class="cite xref">RFC9173</a>]</span> Section 6.5). With both replicate
+            flags clear, each block is carried in one fragment and is
+            usable again after reassembly. When a BIB's sole target is a CPB and
+            that BIB is not bound to the primary block, the security source
+            <span class="bcp14">SHOULD</span> set the BIB flag only together with the
+            CPB's bit 0, and only before computing the security result, so
+            the BIB and its target stay together. Replication and processing
+            of BIBs with additional targets follow
             <span>[<a href="#RFC9171" class="cite xref">RFC9171</a>]</span> and <span>[<a href="#RFC9172" class="cite xref">RFC9172</a>]</span>
             Section 5.2, taking all targets into account. Fragmentation
             <span class="bcp14">MUST NOT</span> change authenticated BIB header fields
@@ -2898,34 +2917,29 @@ Total Bytes:     3 (tag byte 0xF9 + 2 float bytes)
           resolving conflicts. Different metric types are never competitors
           in this selection. Within a group, differences in which path
           entries are present do not by themselves define a new group.
-          Implementations <span class="bcp14">SHOULD</span> select one complete CPB per
-          group using the following deterministic precedence:<a href="#section-3.6-2" class="pilcrow">¶</a></p>
-<p id="section-3.6-3">
-          For deployments that require authentication or otherwise apply a
-          trust policy to CPB producers, implementations
-          <span class="bcp14">MUST</span> use the following precedence within each
-          eligible group (after excluding ineligible CPBs per above and
-          <a href="#trust-conflicts" class="auto internal xref">Section 7.2.2</a>):<a href="#section-3.6-3" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-3.6-4">
-          <li id="section-3.6-4.1">Prefer the source ranked highest by the implementation's
-              trust policy (authenticated and authorized producers before
-              lower-ranked or unauthenticated sources that local policy
-              still admits).<a href="#section-3.6-4.1" class="pilcrow">¶</a>
+          The receiver <span class="bcp14">MUST</span> select one complete CPB per
+          group using the following precedence, after the exclusions above
+          and in <a href="#trust-conflicts" class="auto internal xref">Section 7.2.2</a>. The same order applies
+          whether or not the deployment ranks producers:<a href="#section-3.6-2" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3.6-3">
+          <li id="section-3.6-3.1">Prefer a CPB whose protecting BIB verified and whose producer
+              is authorized under <a href="#trust-authorization" class="auto internal xref">Section 7.2.1</a>
+              over a CPB that did not pass both checks. When the deployment
+              ranks authorized producers, prefer the highest such rank.
+              A CPB that failed either check <span class="bcp14">MUST NOT</span>
+              outrank one that passed both, including when every admitted
+              producer has the same rank or the deployment assigns no
+              ranks.<a href="#section-3.6-3.1" class="pilcrow">¶</a>
 </li>
-          <li id="section-3.6-4.2">If trust ranks are equal, prefer a CPB with a timestamp over
-              an undated CPB. Among dated CPBs at that trust rank, prefer
-              the highest timestamp.<a href="#section-3.6-4.2" class="pilcrow">¶</a>
+          <li id="section-3.6-3.2">Within that authentication and authorization class, and
+              within the same producer rank when ranks are used, prefer a
+              CPB with a timestamp over an undated CPB. Among dated CPBs
+              in that class, prefer the highest timestamp.<a href="#section-3.6-3.2" class="pilcrow">¶</a>
 </li>
-          <li id="section-3.6-4.3">If still tied, prefer the highest bundle block number.<a href="#section-3.6-4.3" class="pilcrow">¶</a>
+          <li id="section-3.6-3.3">If still tied, prefer the highest bundle block number.<a href="#section-3.6-3.3" class="pilcrow">¶</a>
 </li>
         </ol>
-<p id="section-3.6-5">
-          Deployments that intentionally consume unauthenticated CPBs and
-          do not apply producer trust ranks <span class="bcp14">MAY</span> use
-          timestamp-first ordering instead, but <span class="bcp14">SHOULD NOT</span>
-          do so where route poisoning is a concern
-          (<a href="#trust-poisoning" class="auto internal xref">Section 7.2.4</a>).<a href="#section-3.6-5" class="pilcrow">¶</a></p>
-<p id="section-3.6-6">
+<p id="section-3.6-4">
           Selection applies to the whole CPB, not independently to each
           field or path entry. A consumer <span class="bcp14">MUST NOT</span> fill gaps
           in the selected CPB with fields from superseded CPBs in that
@@ -2935,10 +2949,13 @@ Total Bytes:     3 (tag byte 0xF9 + 2 float bytes)
           for a routing operation, the receiver <span class="bcp14">MUST</span> continue
           using local routing state. A deployment using an alternative
           precedence policy <span class="bcp14">MUST</span> document it and preserve
-          the eligibility, compatibility, and whole-block selection rules.<a href="#section-3.6-6" class="pilcrow">¶</a></p>
+          the eligibility, compatibility, and whole-block selection rules.
+          That policy <span class="bcp14">MUST NOT</span> select a CPB that failed
+          BIB verification or producer authorization ahead of an eligible
+          CPB that passed both.<a href="#section-3.6-4" class="pilcrow">¶</a></p>
 <span id="name-cpb-with-per-path-probabili"></span><div id="fig-listing-6">
 <figure id="figure-6">
-          <div class="lang-cbor-diag sourcecode" id="section-3.6-7.1">
+          <div class="lang-cbor-diag sourcecode" id="section-3.6-5.1">
 <pre>&lt;CODE BEGINS&gt;
 / CBOR Extended Diagnostic Notation (EDN) /
 {
@@ -2958,7 +2975,7 @@ Total Bytes:     3 (tag byte 0xF9 + 2 float bytes)
 </div>
 <span id="name-cpb-per-path-wire-encoding-"></span><div id="fig-listing-7">
 <figure id="figure-7">
-          <div class="lang-hex sourcecode" id="section-3.6-8.1">
+          <div class="lang-hex sourcecode" id="section-3.6-6.1">
 <pre>&lt;CODE BEGINS&gt;
 A3                   ; map with 3 entries
    00 F93A00         ; key 0: default prob = 0.75
@@ -3085,7 +3102,7 @@ A3                   ; map with 3 entries
 <ul class="normal">
 <li class="normal" id="section-4.1-5.1">
             <strong>Forward skew tolerance:</strong> Apply a configurable
-              drift threshold (for example, +/-600 seconds). CPBs with timestamps
+              drift threshold (for example, 600 seconds). CPBs with timestamps
               &gt; current time + drift threshold <span class="bcp14">MUST</span> be
               discarded.<a href="#section-4.1-5.1" class="pilcrow">¶</a>
 </li>
@@ -3666,7 +3683,7 @@ A3                   ; map with 3 entries
           or unsynchronized clocks, the age and future-dated checks in
           <a href="#op-creation" class="auto internal xref">Section 4.1</a> must use deployment-specific drift
           and max_age values. A deployment may need larger tolerances
-          (e.g., +/- 600 s drift, 86400 s max age) than another; these are
+          (e.g., 600 s forward drift, 86400 s max age) than another; these are
           examples, not mission-independent defaults.<a href="#section-6.7-1" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -4020,9 +4037,11 @@ A3                   ; map with 3 entries
           </h4>
 <p id="section-7.3.3-1">
             Implementations <span class="bcp14">MUST NOT</span> encrypt the CPB using a
-            Block Confidentiality Block (BCB). Encrypting a routing-critical
-            extension block renders it opaque to the forwarding nodes that
-            need it. Integrity protection (BIB) is appropriate; confidentiality
+            Block Confidentiality Block (BCB). The block is advisory
+            metadata, not critical to bundle delivery, which is why bit 4
+            is set (<a href="#block-processing-flags" class="auto internal xref">Section 3.2.1</a>). Encrypting it
+            hides that metadata from the forwarding nodes that need to read
+            it. Integrity protection (BIB) is appropriate; confidentiality
             protection (BCB) is not.<a href="#section-7.3.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -4203,7 +4222,7 @@ A3                   ; map with 3 entries
         CPB size depends on the chosen fields and their encoded lengths.
         <a href="#tab-cpb-sizes" class="auto internal xref">Table 4</a> gives reproducible examples using
         binary16 probabilities, block type 200, block number 2, processing
-        flags 0x11, and CRC type 0. These counts exclude any BIB used for
+        flags 0x11 (an unprotected CPB), and CRC type 0. These counts exclude any BIB used for
         authentication under <a href="#integrity-protection" class="auto internal xref">Section 7.3</a>.
         The canonical-block column includes the array and BTSD byte-string
         headers. Adding a CRC-16 or CRC-32C value instead adds 3 or 5 bytes,
@@ -4707,10 +4726,17 @@ A3                   ; map with 3 entries
               the applicable value. Forwarding algorithms stay with the
               consuming routing protocol.<a href="#appendix-C.1-1.6" class="pilcrow">¶</a>
 </li>
-          <li class="normal" id="appendix-C.1-1.7">The Bundle Block Types request is for Bundle Protocol
+          <li class="normal" id="appendix-C.1-1.7">One selection precedence for every deployment. A CPB that
+              passed BIB verification and producer authorization outranks
+              one that did not. Timestamp and block number break ties
+              inside that class. An unprotected CPB sets block-processing
+              flag bit 0. A CPB targeted by a primary-binding BIB does
+              not.<a href="#appendix-C.1-1.7" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="appendix-C.1-1.8">The Bundle Block Types request is for Bundle Protocol
               Version 7, from the Unassigned range 16-191, and the new
               metric registry is "CPB Metric Types" in the "Bundle
-              Protocol" registry group.<a href="#appendix-C.1-1.7" class="pilcrow">¶</a>
+              Protocol" registry group.<a href="#appendix-C.1-1.8" class="pilcrow">¶</a>
 </li>
         </ul>
 </section>

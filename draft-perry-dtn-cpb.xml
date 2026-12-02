@@ -425,8 +425,11 @@
         <t>
           The following annotated hex shows a CPB with default probability
           0.75 and a per-path probability of 1.0 for next-hop node 100.
-          CRC type 0 omits the CRC. This example shows the canonical block
-          alone; a surrounding bundle and any BIB are not shown:
+          CRC type 0 omits the CRC. Processing flags are 0x11 because this
+          CPB is not the target of a primary-binding BIB
+          (<xref target="block-processing-flags"/>). This example shows the
+          canonical block alone; a surrounding bundle and any BIB are not
+          shown:
         </t>
         <figure anchor="fig-listing-2">
           <name>CPB Concrete Example (type: hex)</name>
@@ -634,9 +637,13 @@ metric-type = &(
           </t>
           <ul>
             <li><strong>Bit 0 (0x01): Replicate in all fragments:</strong>
-                Implementers <bcp14>MUST</bcp14> set this bit so that if a
-                bundle with a CPB is fragmented during transmission, each
-                fragment carries a copy of the CPB.</li>
+                A CPB that is not the target of a BIB bound to the primary
+                block <bcp14>MUST</bcp14> set this bit, so each fragment
+                carries the advisory block. A CPB that is a target of such
+                a BIB <bcp14>MUST NOT</bcp14> set this bit. Copies of that
+                block cannot be verified before reassembly
+                (<xref target="RFC9173"/> Section 6.5). The block stays in
+                one fragment and is usable again after reassembly.</li>
             <li><strong>Bit 4 (0x10): Discard block if it can't be
                 processed:</strong>
                 Implementers <bcp14>MUST</bcp14> set this bit because the CPB
@@ -654,8 +661,10 @@ metric-type = &(
                 <bcp14>MUST</bcp14> be 0 until assigned.</li>
           </ul>
           <t>
-            In practice, both flags set means the block processing flags byte
-            is set to 0x11 (binary 00010001).
+            An unprotected CPB therefore uses block processing flags 0x11
+            (binary 00010001): bit 0 and bit 4. A CPB targeted by a
+            primary-binding BIB uses flags 0x10 (binary 00010000): bit 4
+            only.
           </t>
           <t><strong>Path-entry handling under fragmentation:</strong> A
             fragmenting node <bcp14>MUST NOT</bcp14> modify a CPB covered by
@@ -672,10 +681,20 @@ metric-type = &(
           </t>
           <t>
             CPB replication does not by itself replicate a protecting BIB.
-            When creating a BIB whose sole target is a CPB, the security
-            source <bcp14>SHOULD</bcp14> set the BIB's "replicate in every
-            fragment" flag before computing its security result. Replication
-            and processing of BIBs with additional targets follow
+            The BIB's "replicate in every fragment" flag is separate from
+            the CPB flag. When that BIB binds the CPB to the primary block,
+            as authenticated routing use requires in
+            <xref target="integrity-protection"/>, the security source
+            <bcp14>MUST NOT</bcp14> set the BIB flag. A copy of that BIB
+            cannot be verified before reassembly
+            (<xref target="RFC9173"/> Section 6.5). With both replicate
+            flags clear, each block is carried in one fragment and is
+            usable again after reassembly. When a BIB's sole target is a CPB and
+            that BIB is not bound to the primary block, the security source
+            <bcp14>SHOULD</bcp14> set the BIB flag only together with the
+            CPB's bit 0, and only before computing the security result, so
+            the BIB and its target stay together. Replication and processing
+            of BIBs with additional targets follow
             <xref target="RFC9171"/> and <xref target="RFC9172"/>
             Section 5.2, taking all targets into account. Fragmentation
             <bcp14>MUST NOT</bcp14> change authenticated BIB header fields
@@ -1158,33 +1177,26 @@ Total Bytes:     3 (tag byte 0xF9 + 2 float bytes)
           resolving conflicts. Different metric types are never competitors
           in this selection. Within a group, differences in which path
           entries are present do not by themselves define a new group.
-          Implementations <bcp14>SHOULD</bcp14> select one complete CPB per
-          group using the following deterministic precedence:
-        </t>
-        <t>
-          For deployments that require authentication or otherwise apply a
-          trust policy to CPB producers, implementations
-          <bcp14>MUST</bcp14> use the following precedence within each
-          eligible group (after excluding ineligible CPBs per above and
-          <xref target="trust-conflicts"/>):
+          The receiver <bcp14>MUST</bcp14> select one complete CPB per
+          group using the following precedence, after the exclusions above
+          and in <xref target="trust-conflicts"/>. The same order applies
+          whether or not the deployment ranks producers:
         </t>
         <ol>
-          <li>Prefer the source ranked highest by the implementation's
-              trust policy (authenticated and authorized producers before
-              lower-ranked or unauthenticated sources that local policy
-              still admits).</li>
-          <li>If trust ranks are equal, prefer a CPB with a timestamp over
-              an undated CPB. Among dated CPBs at that trust rank, prefer
-              the highest timestamp.</li>
+          <li>Prefer a CPB whose protecting BIB verified and whose producer
+              is authorized under <xref target="trust-authorization"/>
+              over a CPB that did not pass both checks. When the deployment
+              ranks authorized producers, prefer the highest such rank.
+              A CPB that failed either check <bcp14>MUST NOT</bcp14>
+              outrank one that passed both, including when every admitted
+              producer has the same rank or the deployment assigns no
+              ranks.</li>
+          <li>Within that authentication and authorization class, and
+              within the same producer rank when ranks are used, prefer a
+              CPB with a timestamp over an undated CPB. Among dated CPBs
+              in that class, prefer the highest timestamp.</li>
           <li>If still tied, prefer the highest bundle block number.</li>
         </ol>
-        <t>
-          Deployments that intentionally consume unauthenticated CPBs and
-          do not apply producer trust ranks <bcp14>MAY</bcp14> use
-          timestamp-first ordering instead, but <bcp14>SHOULD NOT</bcp14>
-          do so where route poisoning is a concern
-          (<xref target="trust-poisoning"/>).
-        </t>
         <t>
           Selection applies to the whole CPB, not independently to each
           field or path entry. A consumer <bcp14>MUST NOT</bcp14> fill gaps
@@ -1196,6 +1208,9 @@ Total Bytes:     3 (tag byte 0xF9 + 2 float bytes)
           using local routing state. A deployment using an alternative
           precedence policy <bcp14>MUST</bcp14> document it and preserve
           the eligibility, compatibility, and whole-block selection rules.
+          That policy <bcp14>MUST NOT</bcp14> select a CPB that failed
+          BIB verification or producer authorization ahead of an eligible
+          CPB that passed both.
         </t>
         <figure anchor="fig-listing-6">
           <name>CPB with Per-Path Probabilities (type: cbor-diag)</name>
@@ -1322,7 +1337,7 @@ A3                   ; map with 3 entries
         </t>
         <ul>
           <li><strong>Forward skew tolerance:</strong> Apply a configurable
-              drift threshold (for example, +/-600 seconds). CPBs with timestamps
+              drift threshold (for example, 600 seconds). CPBs with timestamps
               &gt; current time + drift threshold <bcp14>MUST</bcp14> be
               discarded.</li>
           <li><strong>Backward skew/age threshold:</strong> CPBs with
@@ -1822,7 +1837,7 @@ A3                   ; map with 3 entries
           or unsynchronized clocks, the age and future-dated checks in
           <xref target="op-creation"/> must use deployment-specific drift
           and max_age values. A deployment may need larger tolerances
-          (e.g., +/- 600 s drift, 86400 s max age) than another; these are
+          (e.g., 600 s forward drift, 86400 s max age) than another; these are
           examples, not mission-independent defaults.
         </t>
       </section>
@@ -2121,9 +2136,11 @@ A3                   ; map with 3 entries
           <name>Prohibition on BCB Encryption</name>
           <t>
             Implementations <bcp14>MUST NOT</bcp14> encrypt the CPB using a
-            Block Confidentiality Block (BCB). Encrypting a routing-critical
-            extension block renders it opaque to the forwarding nodes that
-            need it. Integrity protection (BIB) is appropriate; confidentiality
+            Block Confidentiality Block (BCB). The block is advisory
+            metadata, not critical to bundle delivery, which is why bit 4
+            is set (<xref target="block-processing-flags"/>). Encrypting it
+            hides that metadata from the forwarding nodes that need to read
+            it. Integrity protection (BIB) is appropriate; confidentiality
             protection (BCB) is not.
           </t>
         </section>
@@ -2281,7 +2298,7 @@ A3                   ; map with 3 entries
         CPB size depends on the chosen fields and their encoded lengths.
         <xref target="tab-cpb-sizes"/> gives reproducible examples using
         binary16 probabilities, block type 200, block number 2, processing
-        flags 0x11, and CRC type 0. These counts exclude any BIB used for
+        flags 0x11 (an unprotected CPB), and CRC type 0. These counts exclude any BIB used for
         authentication under <xref target="integrity-protection"/>.
         The canonical-block column includes the array and BTSD byte-string
         headers. Adding a CRC-16 or CRC-32C value instead adds 3 or 5 bytes,
@@ -2873,6 +2890,12 @@ A3                   ; map with 3 entries
           <li>Normative scope is the metadata container and selection of
               the applicable value. Forwarding algorithms stay with the
               consuming routing protocol.</li>
+          <li>One selection precedence for every deployment. A CPB that
+              passed BIB verification and producer authorization outranks
+              one that did not. Timestamp and block number break ties
+              inside that class. An unprotected CPB sets block-processing
+              flag bit 0. A CPB targeted by a primary-binding BIB does
+              not.</li>
           <li>The Bundle Block Types request is for Bundle Protocol
               Version 7, from the Unassigned range 16-191, and the new
               metric registry is "CPB Metric Types" in the "Bundle
