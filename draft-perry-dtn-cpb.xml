@@ -23,7 +23,7 @@
         <email>nick@perrybrandsllc.com</email>
       </address>
     </author>
-    <date year="2026" month="November" day="27"/>
+    <date year="2026" month="December" day="2"/>
     <area>Internet</area>
     <workgroup>Delay/Disruption Tolerant Networking</workgroup>
     <keyword>DTN</keyword>
@@ -65,15 +65,16 @@
       <t>
         Delay/Disruption Tolerant Networks (DTNs) often face uncertain
         contact schedules, such as during Mars mission disruptions, where
-        standard Bundle Protocol Version 7 (BPv7) routing, such as Contact
-        Graph Routing (CGR), may delay delivery due to reliance on
-        fixed contact plans. Probabilistic routing metadata enables adaptive
+        scheduled routing, such as Contact Graph Routing (CGR), may delay
+        delivery due to reliance on fixed contact plans. Probabilistic
+        routing metadata enables adaptive
         forwarding decisions by communicating contact likelihood estimates
         between nodes.
       </t>
       <t>
-        This specification defines a bundle extension block (the Contact
-        Probability Block, or CPB) for carrying probabilistic contact metadata
+        This specification defines a Bundle Protocol Version 7 (BPv7)
+        extension block (the Contact Probability Block, or CPB) for
+        carrying probabilistic contact metadata
         that routing protocols may consult in DTNs, including applications such
         as space exploration communications. It does not report experimental
         results or claim demonstrated routing-performance improvement.
@@ -290,11 +291,9 @@
         <name>Why Not URI Query Parameters</name>
         <t>
           An earlier design considered encoding probability as a URI query
-          parameter in the destination EID:
+          parameter in the destination EID, for example
+          <tt>ipn:100.1?prob=0.75</tt>.
         </t>
-        <sourcecode type="abnf" markers="true"><![CDATA[
-ipn:100.1?prob=0.75
-]]></sourcecode>
         <t>
           That construction is architecturally flawed: it violates fundamental
           DTN principles for the following reasons:
@@ -321,7 +320,6 @@ ipn:100.1?prob=0.75
                 break if routers modified destinations</li>
             <li>EID-based duplicate detection would fail when the same
                 logical endpoint has multiple representations</li>
-            <li>Bundle uniqueness and lifetime handling that depend on a stable destination EID would be disrupted</li>
           </ul>
         </section>
         <section anchor="router-modification">
@@ -361,8 +359,9 @@ ipn:100.1?prob=0.75
           <li>Destination EID remains immutable and unchanged: ipn:100.1</li>
           <li>Routing metadata travels in extension blocks (the Contact
               Probability Block)</li>
-          <li>Routers can freely add, remove, or modify metadata without
-              affecting the destination EID</li>
+          <li>Routers can add, remove, or update CPBs, subject to the
+              BPSec rules in <xref target="security"/>, without affecting
+              the destination EID</li>
           <li>Security is maintained independently using Bundle Integrity
               Blocks (BIBs)</li>
           <li>Legacy nodes safely ignore unknown extension blocks without
@@ -644,12 +643,12 @@ metric-type = &(
                 is advisory routing metadata, not critical to bundle
                 delivery.</li>
             <li><strong>Bit 1 (status report if unprocessable) and bit 2
-                (delete bundle if unprocessable):</strong><bcp14>MUST</bcp14>
+                (delete bundle if unprocessable):</strong> <bcp14>MUST</bcp14>
                 be 0. CPB-specific content errors <bcp14>MUST NOT</bcp14>
                 request a status report or bundle deletion through these
                 flags. Core BP and BPSec processing still applies (see
                 <xref target="invalid-float-handling"/>).</li>
-            <li><strong>Bits 3, 5, and 6:</strong><bcp14>MUST</bcp14> be 0
+            <li><strong>Bits 3, 5, and 6:</strong> <bcp14>MUST</bcp14> be 0
                 (Reserved in <xref target="RFC9171"/>).
                 <strong>Bit 7 and higher unassigned bits:</strong>
                 <bcp14>MUST</bcp14> be 0 until assigned.</li>
@@ -873,12 +872,12 @@ metric-type = &(
             probability values as follows:
           </t>
           <ul>
-            <li><strong>NaN (0xF97E00):</strong><bcp14>MUST</bcp14> be
+            <li><strong>NaN (0xF97E00):</strong> <bcp14>MUST</bcp14> be
                 rejected as malformed.</li>
-            <li><strong>+/-Infinity (0xF97C00, 0xF9FC00):</strong><bcp14>MUST</bcp14> be rejected as malformed.</li>
-            <li><strong>Negative values:</strong><bcp14>MUST</bcp14> be
+            <li><strong>+/-Infinity (0xF97C00, 0xF9FC00):</strong> <bcp14>MUST</bcp14> be rejected as malformed.</li>
+            <li><strong>Negative values:</strong> <bcp14>MUST</bcp14> be
                 rejected as malformed.</li>
-            <li><strong>Values &gt; 1.0:</strong><bcp14>MUST</bcp14> be
+            <li><strong>Values &gt; 1.0:</strong> <bcp14>MUST</bcp14> be
                 rejected as malformed.</li>
             <li><strong>Very small positive values:</strong> Decoded
                 probabilities strictly between 0 and 2^-14 (the smallest
@@ -1323,13 +1322,13 @@ A3                   ; map with 3 entries
         </t>
         <ul>
           <li><strong>Forward skew tolerance:</strong> Apply a configurable
-              drift threshold (default: +/-600 seconds). CPBs with timestamps
+              drift threshold (for example, +/-600 seconds). CPBs with timestamps
               &gt; current time + drift threshold <bcp14>MUST</bcp14> be
               discarded.</li>
           <li><strong>Backward skew/age threshold:</strong> CPBs with
               timestamps &lt; current time - max_age <bcp14>MUST</bcp14> be
-              discarded (default max_age: 86400s interplanetary, 3600s
-              terrestrial).</li>
+              discarded (for example, max_age of 86400s interplanetary or
+              3600s terrestrial).</li>
           <li><strong>Deployment-specific adjustment:</strong> Networks
               <bcp14>SHOULD</bcp14> define explicit max_drift and max_age per
               link characteristics.</li>
@@ -2066,7 +2065,8 @@ A3                   ; map with 3 entries
           block identity and processing flags, and its association with the
           containing bundle, including the destination. When using
           BIB-HMAC-SHA2 (<xref target="RFC9173"/> Section 3), senders
-          <bcp14>MUST</bcp14> use integrity scope flags 7 (Section 3.3.3),
+          <bcp14>MUST</bcp14> use integrity scope flags 7
+          (<xref target="RFC9173" section="3.3.3" sectionFormat="of"/>),
           either explicitly or through that context's default,
           covering the primary block, target header, and security header in
           addition to the CPB data. Receivers <bcp14>MUST</bcp14> check
@@ -2621,7 +2621,7 @@ A3                   ; map with 3 entries
       </reference>
       <reference anchor="RFC9758" target="https://www.rfc-editor.org/info/rfc9758">
         <front>
-          <title>Updates to the "ipn" URI Scheme</title>
+          <title>Updates to the 'ipn' URI Scheme</title>
           <author initials="R." surname="Taylor" fullname="R. Taylor"/>
           <author initials="E." surname="Birrane" fullname="E. Birrane"/>
           <date year="2025" month="May"/>
@@ -2737,15 +2737,17 @@ A3                   ; map with 3 entries
         <front>
           <title>Contact Graph Routing Extension Block</title>
           <author initials="E." surname="Birrane" fullname="E. Birrane"/>
-          <date year="2013" month="October"/>
+          <date year="2013" month="September" day="30"/>
         </front>
         <seriesInfo name="Internet-Draft" value="draft-irtf-dtnrg-cgreb-00"/>
-        <refcontent>Work in Progress (expired)</refcontent>
+        <refcontent>Expired</refcontent>
       </reference>
       <reference anchor="SABR" target="https://public.ccsds.org/Pubs/734x3b1.pdf">
         <front>
           <title>Schedule-Aware Bundle Routing</title>
-          <author initials="CCSDS" surname="CCSDS" fullname="Consultative Committee for Space Data Systems"/>
+          <author>
+            <organization>Consultative Committee for Space Data Systems</organization>
+          </author>
           <date year="2019" month="July"/>
         </front>
         <refcontent>CCSDS 734.3-B-1</refcontent>
@@ -2757,7 +2759,7 @@ A3                   ; map with 3 entries
           <date year="2010" month="July" day="8"/>
         </front>
         <seriesInfo name="Internet-Draft" value="draft-burleigh-dtnrg-cgr-01"/>
-        <refcontent>Work in Progress (expired)</refcontent>
+        <refcontent>Expired</refcontent>
       </reference>
       <reference anchor="I-D.ietf-dtn-bpsec-cose" target="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-19">
         <front>
@@ -2830,7 +2832,7 @@ A3                   ; map with 3 entries
       </ol>
       <t>
         If the first CPB (P=0.6, validity 3600 s) is delayed 10 hours,
-        field 4 has expired. Per <xref target="op-creation"/>, receivers
+        field 4 has expired. Per <xref target="block-structure"/>, receivers
         <bcp14>MUST</bcp14> ignore that CPB for routing. This document
         does not define a residual decay formula after expiry.
       </t>

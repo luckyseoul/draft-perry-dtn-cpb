@@ -1248,11 +1248,11 @@ li > p:last-of-type:only-child {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">DTN CPB</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Perry</td>
-<td class="center">Expires 31 May 2027</td>
+<td class="center">Expires 5 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1265,12 +1265,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-perry-dtn-cpb-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-27" class="published">27 November 2026</time>
+<time datetime="2026-12-02" class="published">2 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Experimental</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-31">31 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-05">5 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1319,7 +1319,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 31 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 5 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1644,14 +1644,15 @@ li > p:last-of-type:only-child {
 <p id="section-1-1">
         Delay/Disruption Tolerant Networks (DTNs) often face uncertain
         contact schedules, such as during Mars mission disruptions, where
-        standard Bundle Protocol Version 7 (BPv7) routing, such as Contact
-        Graph Routing (CGR), may delay delivery due to reliance on
-        fixed contact plans. Probabilistic routing metadata enables adaptive
+        scheduled routing, such as Contact Graph Routing (CGR), may delay
+        delivery due to reliance on fixed contact plans. Probabilistic
+        routing metadata enables adaptive
         forwarding decisions by communicating contact likelihood estimates
         between nodes.<a href="#section-1-1" class="pilcrow">¶</a></p>
 <p id="section-1-2">
-        This specification defines a bundle extension block (the Contact
-        Probability Block, or CPB) for carrying probabilistic contact metadata
+        This specification defines a Bundle Protocol Version 7 (BPv7)
+        extension block (the Contact Probability Block, or CPB) for
+        carrying probabilistic contact metadata
         that routing protocols may consult in DTNs, including applications such
         as space exploration communications. It does not report experimental
         results or claim demonstrated routing-performance improvement.<a href="#section-1-2" class="pilcrow">¶</a></p>
@@ -1893,16 +1894,11 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-2.1-1">
           An earlier design considered encoding probability as a URI query
-          parameter in the destination EID:<a href="#section-2.1-1" class="pilcrow">¶</a></p>
-<div class="lang-abnf sourcecode" id="section-2.1-2">
-<pre>&lt;CODE BEGINS&gt;
-ipn:100.1?prob=0.75
-
-&lt;CODE ENDS&gt;</pre><a href="#section-2.1-2" class="pilcrow">¶</a>
-</div>
-<p id="section-2.1-3">
+          parameter in the destination EID, for example
+          <code>ipn:100.1?prob=0.75</code>.<a href="#section-2.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1-2">
           That construction is architecturally flawed: it violates fundamental
-          DTN principles for the following reasons:<a href="#section-2.1-3" class="pilcrow">¶</a></p>
+          DTN principles for the following reasons:<a href="#section-2.1-2" class="pilcrow">¶</a></p>
 <div id="eid-immutability">
 <section id="section-2.1.1">
           <h4 id="name-endpoint-identifier-immutab">
@@ -1932,8 +1928,6 @@ ipn:100.1?prob=0.75
 </li>
             <li class="normal" id="section-2.1.1-2.6">EID-based duplicate detection would fail when the same
                 logical endpoint has multiple representations<a href="#section-2.1.1-2.6" class="pilcrow">¶</a>
-</li>
-            <li class="normal" id="section-2.1.1-2.7">Bundle uniqueness and lifetime handling that depend on a stable destination EID would be disrupted<a href="#section-2.1.1-2.7" class="pilcrow">¶</a>
 </li>
           </ul>
 </section>
@@ -1989,8 +1983,9 @@ ipn:100.1?prob=0.75
           <li class="normal" id="section-2.2-2.2">Routing metadata travels in extension blocks (the Contact
               Probability Block)<a href="#section-2.2-2.2" class="pilcrow">¶</a>
 </li>
-          <li class="normal" id="section-2.2-2.3">Routers can freely add, remove, or modify metadata without
-              affecting the destination EID<a href="#section-2.2-2.3" class="pilcrow">¶</a>
+          <li class="normal" id="section-2.2-2.3">Routers can add, remove, or update CPBs, subject to the
+              BPSec rules in <a href="#security" class="auto internal xref">Section 7</a>, without affecting
+              the destination EID<a href="#section-2.2-2.3" class="pilcrow">¶</a>
 </li>
           <li class="normal" id="section-2.2-2.4">Security is maintained independently using Bundle Integrity
               Blocks (BIBs)<a href="#section-2.2-2.4" class="pilcrow">¶</a>
@@ -2316,14 +2311,14 @@ metric-type = &amp;(
 </li>
             <li class="normal" id="section-3.2.1-2.3">
               <strong>Bit 1 (status report if unprocessable) and bit 2
-                (delete bundle if unprocessable):</strong><span class="bcp14">MUST</span>
+                (delete bundle if unprocessable):</strong> <span class="bcp14">MUST</span>
                 be 0. CPB-specific content errors <span class="bcp14">MUST NOT</span>
                 request a status report or bundle deletion through these
                 flags. Core BP and BPSec processing still applies (see
                 <a href="#invalid-float-handling" class="auto internal xref">Section 3.4.1</a>).<a href="#section-3.2.1-2.3" class="pilcrow">¶</a>
 </li>
             <li class="normal" id="section-3.2.1-2.4">
-              <strong>Bits 3, 5, and 6:</strong><span class="bcp14">MUST</span> be 0
+              <strong>Bits 3, 5, and 6:</strong> <span class="bcp14">MUST</span> be 0
                 (Reserved in <span>[<a href="#RFC9171" class="cite xref">RFC9171</a>]</span>).
                 <strong>Bit 7 and higher unassigned bits:</strong>
               <span class="bcp14">MUST</span> be 0 until assigned.<a href="#section-3.2.1-2.4" class="pilcrow">¶</a>
@@ -2582,18 +2577,18 @@ metric-type = &amp;(
             probability values as follows:<a href="#section-3.4.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-3.4.1-2.1">
-              <strong>NaN (0xF97E00):</strong><span class="bcp14">MUST</span> be
+              <strong>NaN (0xF97E00):</strong> <span class="bcp14">MUST</span> be
                 rejected as malformed.<a href="#section-3.4.1-2.1" class="pilcrow">¶</a>
 </li>
             <li class="normal" id="section-3.4.1-2.2">
-              <strong>+/-Infinity (0xF97C00, 0xF9FC00):</strong><span class="bcp14">MUST</span> be rejected as malformed.<a href="#section-3.4.1-2.2" class="pilcrow">¶</a>
+              <strong>+/-Infinity (0xF97C00, 0xF9FC00):</strong> <span class="bcp14">MUST</span> be rejected as malformed.<a href="#section-3.4.1-2.2" class="pilcrow">¶</a>
 </li>
             <li class="normal" id="section-3.4.1-2.3">
-              <strong>Negative values:</strong><span class="bcp14">MUST</span> be
+              <strong>Negative values:</strong> <span class="bcp14">MUST</span> be
                 rejected as malformed.<a href="#section-3.4.1-2.3" class="pilcrow">¶</a>
 </li>
             <li class="normal" id="section-3.4.1-2.4">
-              <strong>Values &gt; 1.0:</strong><span class="bcp14">MUST</span> be
+              <strong>Values &gt; 1.0:</strong> <span class="bcp14">MUST</span> be
                 rejected as malformed.<a href="#section-3.4.1-2.4" class="pilcrow">¶</a>
 </li>
             <li class="normal" id="section-3.4.1-2.5">
@@ -3090,15 +3085,15 @@ A3                   ; map with 3 entries
 <ul class="normal">
 <li class="normal" id="section-4.1-5.1">
             <strong>Forward skew tolerance:</strong> Apply a configurable
-              drift threshold (default: +/-600 seconds). CPBs with timestamps
+              drift threshold (for example, +/-600 seconds). CPBs with timestamps
               &gt; current time + drift threshold <span class="bcp14">MUST</span> be
               discarded.<a href="#section-4.1-5.1" class="pilcrow">¶</a>
 </li>
           <li class="normal" id="section-4.1-5.2">
             <strong>Backward skew/age threshold:</strong> CPBs with
               timestamps &lt; current time - max_age <span class="bcp14">MUST</span> be
-              discarded (default max_age: 86400s interplanetary, 3600s
-              terrestrial).<a href="#section-4.1-5.2" class="pilcrow">¶</a>
+              discarded (for example, max_age of 86400s interplanetary or
+              3600s terrestrial).<a href="#section-4.1-5.2" class="pilcrow">¶</a>
 </li>
           <li class="normal" id="section-4.1-5.3">
             <strong>Deployment-specific adjustment:</strong> Networks
@@ -3961,7 +3956,8 @@ A3                   ; map with 3 entries
           block identity and processing flags, and its association with the
           containing bundle, including the destination. When using
           BIB-HMAC-SHA2 (<span>[<a href="#RFC9173" class="cite xref">RFC9173</a>]</span> Section 3), senders
-          <span class="bcp14">MUST</span> use integrity scope flags 7 (Section 3.3.3),
+          <span class="bcp14">MUST</span> use integrity scope flags 7
+          (<span><a href="https://rfc-editor.org/rfc/rfc9173#section-3.3.3" class="relref">Section 3.3.3</a> of [<a href="#RFC9173" class="cite xref">RFC9173</a>]</span>),
           either explicitly or through that context's default,
           covering the primary block, target header, and security header in
           addition to the CPB data. Receivers <span class="bcp14">MUST</span> check
@@ -4547,7 +4543,7 @@ A3                   ; map with 3 entries
 <dd class="break"></dd>
 <dt id="RFC9758">[RFC9758]</dt>
         <dd>
-<span class="refAuthor">Taylor, R.</span> and <span class="refAuthor">E. Birrane</span>, <span class="refTitle">"Updates to the "ipn" URI Scheme"</span>, <span class="seriesInfo">RFC 9758</span>, <span class="seriesInfo">DOI 10.17487/RFC9758</span>, <time datetime="2025-05" class="refDate">May 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9758">https://www.rfc-editor.org/info/rfc9758</a>&gt;</span>. </dd>
+<span class="refAuthor">Taylor, R.</span> and <span class="refAuthor">E. Birrane</span>, <span class="refTitle">"Updates to the 'ipn' URI Scheme"</span>, <span class="seriesInfo">RFC 9758</span>, <span class="seriesInfo">DOI 10.17487/RFC9758</span>, <time datetime="2025-05" class="refDate">May 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9758">https://www.rfc-editor.org/info/rfc9758</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC6693">[RFC6693]</dt>
       <dd>
@@ -4590,15 +4586,15 @@ A3                   ; map with 3 entries
 <dd class="break"></dd>
 <dt id="CGREB">[CGREB]</dt>
         <dd>
-<span class="refAuthor">Birrane, E.</span>, <span class="refTitle">"Contact Graph Routing Extension Block"</span>, <span class="refContent">Work in Progress (expired)</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-irtf-dtnrg-cgreb-00</span>, <time datetime="2013-10" class="refDate">October 2013</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-irtf-dtnrg-cgreb-00">https://datatracker.ietf.org/doc/html/draft-irtf-dtnrg-cgreb-00</a>&gt;</span>. </dd>
+<span class="refAuthor">Birrane, E.</span>, <span class="refTitle">"Contact Graph Routing Extension Block"</span>, <span class="refContent">Expired</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-irtf-dtnrg-cgreb-00</span>, <time datetime="2013-09-30" class="refDate">30 September 2013</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-irtf-dtnrg-cgreb-00">https://datatracker.ietf.org/doc/html/draft-irtf-dtnrg-cgreb-00</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="SABR">[SABR]</dt>
         <dd>
-<span class="refAuthor">CCSDS, CCSDS.</span>, <span class="refTitle">"Schedule-Aware Bundle Routing"</span>, <span class="refContent">CCSDS 734.3-B-1</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://public.ccsds.org/Pubs/734x3b1.pdf">https://public.ccsds.org/Pubs/734x3b1.pdf</a>&gt;</span>. </dd>
+<span class="refAuthor">Consultative Committee for Space Data Systems</span>, <span class="refTitle">"Schedule-Aware Bundle Routing"</span>, <span class="refContent">CCSDS 734.3-B-1</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://public.ccsds.org/Pubs/734x3b1.pdf">https://public.ccsds.org/Pubs/734x3b1.pdf</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="CGR">[CGR]</dt>
         <dd>
-<span class="refAuthor">Burleigh, S.</span>, <span class="refTitle">"Contact Graph Routing"</span>, <span class="refContent">Work in Progress (expired)</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-burleigh-dtnrg-cgr-01</span>, <time datetime="2010-07-08" class="refDate">8 July 2010</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-burleigh-dtnrg-cgr-01">https://datatracker.ietf.org/doc/html/draft-burleigh-dtnrg-cgr-01</a>&gt;</span>. </dd>
+<span class="refAuthor">Burleigh, S.</span>, <span class="refTitle">"Contact Graph Routing"</span>, <span class="refContent">Expired</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-burleigh-dtnrg-cgr-01</span>, <time datetime="2010-07-08" class="refDate">8 July 2010</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-burleigh-dtnrg-cgr-01">https://datatracker.ietf.org/doc/html/draft-burleigh-dtnrg-cgr-01</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.ietf-dtn-bpsec-cose">[I-D.ietf-dtn-bpsec-cose]</dt>
         <dd>
@@ -4657,7 +4653,7 @@ A3                   ; map with 3 entries
       </ol>
 <p id="appendix-A-3">
         If the first CPB (P=0.6, validity 3600 s) is delayed 10 hours,
-        field 4 has expired. Per <a href="#op-creation" class="auto internal xref">Section 4.1</a>, receivers
+        field 4 has expired. Per <a href="#block-structure" class="auto internal xref">Section 3.2</a>, receivers
         <span class="bcp14">MUST</span> ignore that CPB for routing. This document
         does not define a residual decay formula after expiry.<a href="#appendix-A-3" class="pilcrow">¶</a></p>
 </section>
