@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" role="img" aria-labelledby="title desc">
+  <title id="title">Anatomy of a BPv7 bundle carrying a CPB</title>
+  <desc id="desc">Primary block, then a Contact Probability Block whose block-type-specific data is a CBOR sequence of a format version and a map, then optional BPSec, then the payload block last.</desc>
+  <style>
+    text { font-family: sans-serif; }
+    .heading { font-size: 26px; font-weight: 700; fill: #17191c; text-anchor: middle; }
+    .box-title { font-size: 18px; font-weight: 700; fill: #1c1f24; text-anchor: middle; }
+    .box-detail { font-size: 16px; fill: #3a4048; text-anchor: middle; }
+    .primary { fill: #e8f1ff; stroke: #2f6fdb; stroke-width: 2; }
+    .cpb { fill: #e7f6ec; stroke: #2e8b57; stroke-width: 2; }
+    .sec { fill: #fff4e5; stroke: #d9822b; stroke-width: 2; }
+    .payload { fill: #f3f4f6; stroke: #6b7280; stroke-width: 2; }
+  </style>
+  <rect width="1100" height="560" fill="white"/>
+  <text class="heading" x="550" y="42">Anatomy of a BPv7 bundle carrying a CPB</text>
+  <rect class="primary" x="50" y="70" width="1000" height="90" rx="12"/>
+  <text class="box-title" x="550" y="108">Primary block</text>
+  <text class="box-detail" x="550" y="134">version, flags, source, destination EID, creation timestamp, lifetime</text>
+  <rect class="cpb" x="50" y="180" width="1000" height="110" rx="12"/>
+  <text class="box-title" x="550" y="216">Contact Probability Block (extension)</text>
+  <text class="box-detail" x="550" y="242">type = TBD (examples use 200/0xC8)</text>
+  <text class="box-detail" x="550" y="266">BTSD = CBOR sequence: format version, then the cpb-data map</text>
+  <rect class="sec" x="50" y="310" width="1000" height="100" rx="12"/>
+  <text class="box-title" x="550" y="350">Optional BPSec (BIB/BCB)</text>
+  <text class="box-detail" x="550" y="376">integrity over CPB recommended; encryption of CPB not recommended for routing use</text>
+  <rect class="payload" x="50" y="430" width="1000" height="90" rx="12"/>
+  <text class="box-title" x="550" y="468">Payload block (always last)</text>
+  <text class="box-detail" x="550" y="494">application data</text>
+</svg>

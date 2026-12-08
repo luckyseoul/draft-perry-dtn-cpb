@@ -47,7 +47,7 @@ evaluation.
 The reference encoder/decoder exercises:
 
 - CBOR encoding of CPB block-type-specific data (§3.4): float16 deterministic encoding, invalid-float handling (§3.4.1), hex encoding examples (§3.4.3)
-- BTSD wrapping of the CPB map as used in the extension block
+- BTSD byte string containing the version-first CBOR sequence (version, then the CPB map)
 - per-path array (field 1): more than 8 entries are accepted at the encoder (SHOULD, not MUST; local enforcement on constrained nodes)
 - rejection of duplicate field keys, conflicting next-hop entries, wrong CBOR
   types, invalid uint ranges, TTL without a timestamp, and trailing bytes

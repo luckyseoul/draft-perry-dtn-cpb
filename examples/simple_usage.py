@@ -50,14 +50,14 @@ def main() -> None:
     print(data)
     print()
 
-    # 2. Encode to wire format (the "cpb-data" CBOR map)
+    # 2. Encode the cpb-data CBOR map. The format version is not a map key.
     wire = cpb.encode_cpb(data)
     print(f"Encoded cpb-data ({len(wire)} bytes): {wire.hex().upper()}")
     print()
 
-    # 3. Wrap as Block Type-Specific Data (BTSD) — what actually goes in the BPv7 block
+    # 3. BTSD byte string: CBOR sequence of version 1, then the map.
     btsd = cpb.encode_btsd(data)
-    print(f"BTSD wrapper ({len(btsd)} bytes, first byte 0x{btsd[0]:02x}): {btsd.hex().upper()}")
+    print(f"BTSD byte string ({len(btsd)} bytes, first byte 0x{btsd[0]:02x}): {btsd.hex().upper()}")
     print()
 
     # 4. Decode the BTSD back

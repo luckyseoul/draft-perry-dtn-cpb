@@ -3,9 +3,9 @@ test_cpb.py -- round-trip and conformance tests for cpb.py.
 
 Verifies:
   - Figure 2 (Section 3.2): full CPB with prob=0.75, 1 path entry, timestamp,
-    validity duration -- inner CBOR map matches expected wire bytes.
+    validity duration. BTSD content is version 1 followed by the map.
   - Figure 2 / Figure 7 hex and the Section 3.4.3 table.
-  - Figure 7 (Section 3.6): wire encoding for the same -- byte-for-byte match.
+  - Figure 7 (Section 3.6): version-then-map encoding, byte-for-byte.
   - Hex encoding table (Section 3.4.3): each (prob -> CBOR hex) row.
   - Section 3.4.1: NaN, +/-Inf rejection; out-of-range rejection on decode.
   - Round-trip: encode -> decode -> encode is byte-stable.
@@ -73,12 +73,13 @@ for prob, expected in table:
 
 
 # ---------------- Figure 2: minimal full CPB ----------------------------
-# Expected inner BTSD content (the 23-byte CBOR map after the bstr header):
+# BTSD content is a 24-byte CBOR sequence:
+#   01                  ; version 1
 #   A4                  ; map(4)
 #   00 F93A00           ; 0: 0.75
 #   01 81               ; 1: array(1)
 #       82 1864 F93C00  ;    [100, 1.0]
-#   02 1A 00F73A80      ; 2: timestamp 0x322EC0C0 (841924800)
+#   02 1A 322EC0C0      ; 2: timestamp
 #   04 19 0E10          ; 4: validity 3600
 
 print("\n== Figure 2 (Section 3.2): full CPB ==")
@@ -97,25 +98,28 @@ if (not isinstance(figure2_block, list) or len(figure2_block) != 5
         or figure2_block[:4] != [200, 2, 0x11, 0]
         or not isinstance(figure2_block[4], bytes)):
     fail("Figure 2 canonical-block structure", got=figure2_block)
-expected_block = cbor2.dumps([200, 2, 0x11, 0, cpb.encode_cpb(data)], canonical=True)
+expected_inner = cbor2.loads(cpb.encode_btsd(data))
+expected_block = cbor2.dumps([200, 2, 0x11, 0, expected_inner], canonical=True)
 if figure2_wire != expected_block:
     fail("Figure 2 complete block mismatch", got=_hex(figure2_wire),
          expected=_hex(expected_block))
 ok(f"literal XML Figure 2 is one complete {len(figure2_wire)}-byte canonical block")
-expected_inner = _hex(figure2_block[4])
-got_inner = _hex(cpb.encode_cpb(data))
-if got_inner != expected_inner:
-    fail("Figure 2 inner CBOR mismatch", got=got_inner, expected=expected_inner)
-ok(f"inner CBOR ({len(got_inner)//2} bytes) matches Figure 2")
+if _hex(figure2_block[4]) != _hex(expected_inner):
+    fail("Figure 2 sequence mismatch", got=_hex(figure2_block[4]),
+         expected=_hex(expected_inner))
+if figure2_block[4][0] != cpb.CPB_FORMAT_VERSION or figure2_block[4][1:] != cpb.encode_cpb(data):
+    fail("Figure 2 sequence is not version 1 followed by the cpb-data map")
+ok(f"BTSD sequence ({len(expected_inner)} bytes) matches Figure 2")
 
-decoded = cpb.decode_cpb(cpb.encode_cpb(data))
+decoded = cpb.decode_cpb_sequence(figure2_block[4])
 if decoded != data:
     fail("Figure 2 round-trip mismatch", got=decoded, expected=data)
-ok("decode(encode(L2)) == L2")
+ok("decode_cpb_sequence(Figure 2 BTSD) == L2")
 
 
-# ---------------- Figure 7: per-path wire encoding ----------------------
-# Expected:
+# ---------------- Figure 7: per-path sequence encoding ------------------
+# Expected BTSD content:
+#   01                       ; version 1
 #   A3                       ; map(3)
 #   00 F93A00                ; 0: 0.75
 #   01 82                    ; 1: array(2)
@@ -123,7 +127,7 @@ ok("decode(encode(L2)) == L2")
 #       82 18 64 F93C00      ;   [100, 1.0]
 #   05 01                    ; 5: 1 (cgr-confidence)
 
-print("\n== Figure 7 (Section 3.6): per-path wire encoding ==")
+print("\n== Figure 7 (Section 3.6): per-path sequence encoding ==")
 data = {
     cpb.F_DEFAULT_PROB: 0.75,
     cpb.F_PATH_ENTRIES: [[300, 0.5], [100, 1.0]],
@@ -131,20 +135,20 @@ data = {
 }
 figure7_wire = draft_hex("fig-listing-7")
 expected = _hex(figure7_wire)
-got = _hex(cpb.encode_cpb(data))
+got = _hex(cbor2.dumps(cpb.CPB_FORMAT_VERSION) + cpb.encode_cpb(data))
 if got != expected:
     fail("Figure 7 mismatch", got=got, expected=expected)
-ok(f"wire encoding ({len(got)//2} bytes) matches Figure 7")
+ok(f"sequence encoding ({len(got)//2} bytes) matches Figure 7")
 
-decoded = cpb.decode_cpb(figure7_wire)
+decoded = cpb.decode_cpb_sequence(figure7_wire)
 if decoded != data:
     fail("Figure 7 round-trip mismatch", got=decoded, expected=data)
-ok("decode(literal XML Figure 7) == L7 with complete input consumption")
+ok("decode_cpb_sequence(literal XML Figure 7) == L7")
 
 
-# ---------------- BTSD wrap: Figure 2 wrapped as bstr -------------------
+# ---------------- BTSD wrap: version, then the map ----------------------
 
-print("\n== BTSD wrapping (Section 3.2: bstr .cbor cpb-data) ==")
+print("\n== BTSD wrapping (Section 3.2: bstr .cborseq cpb-sequence) ==")
 data = {
     cpb.F_DEFAULT_PROB: 0.75,
     cpb.F_PATH_ENTRIES: [[100, 1.0]],
@@ -152,10 +156,10 @@ data = {
     cpb.F_VALIDITY: 3600,
 }
 btsd = cpb.encode_btsd(data)
-# bstr major-type 2; 23 bytes -> header byte 0x57 (= 0x40 | 23).
-if btsd[0] != 0x57:
-    fail("BTSD bstr header", got=hex(btsd[0]), expected="0x57 (bstr len 23)")
-ok(f"BTSD bstr header byte 0x{btsd[0]:02X} (length {btsd[0] & 0x1F})")
+# 24-byte sequence needs a 2-byte bstr header: 0x58 0x18.
+if btsd[:2] != bytes([0x58, 24]):
+    fail("BTSD bstr header", got=_hex(btsd[:2]), expected="5818 (bstr len 24)")
+ok("BTSD bstr header 0x58 0x18 (24-byte version-then-map sequence)")
 
 decoded = cpb.decode_btsd(btsd)
 if decoded != data:

@@ -43,9 +43,18 @@ and MaxProp hop-lists stay in each protocol’s control plane (draft §5).
 
 ---
 
-## 3. What’s inside a CPB (fields 0–7)
+## 3. What’s inside a CPB
 
-The block-type-specific data is a **CBOR map**:
+The block-type-specific data is a definite-length CBOR byte string. Its
+content is a **CBOR sequence** of two items:
+
+1. **Format version**, a mandatory unsigned integer. Version **1** is this
+   specification. A receiver ignores a CPB whose version is not 1.
+2. The **cpb-data** map below.
+
+The version is the first sequence item, so a decoder reads it before
+interpreting the map. Map key **7** is not the version. A version-1 receiver
+ignores key 7 if it is present, and senders omit it.
 
 ![CPB fields](images/03-cpb-fields.svg)
 
@@ -58,7 +67,6 @@ The block-type-specific data is a **CBOR map**:
 | 4 | Validity duration in seconds (TTL); requires field 2 |
 | 5 | Metric type (0 PRoPHET · 1 CGR · 2 MaxProp · 3 RAPID · 4 generic) |
 | 6 | Confidence in the estimate, calibrated by the shared profile |
-| 7 | Format version (1 = this specification) |
 
 **Important rule:** do **not** mix metric types in arithmetic (e.g. do not
 average a PRoPHET DP with a CGR confidence).
@@ -130,7 +138,8 @@ in an extension block instead.
 **Name three CPB map fields and what they mean.**
 Examples: **0** default probability; **1** per-path `[next-hop, probability]`
 list; **5** metric-type (which semantic family the scalar belongs to). Also
-common: **2** timestamp, **4** validity TTL, **7** format version.
+common: **2** timestamp and **4** validity TTL. The format version is the
+first item of the BTSD sequence, not a map key.
 
 **What does metric-type forbid between families?**
 Cross-metric arithmetic — e.g. averaging a PRoPHET delivery predictability

@@ -28,7 +28,6 @@ from cpb import (  # noqa: E402
     F_DEFAULT_PROB,
     F_METRIC_TYPE,
     F_PATH_ENTRIES,
-    F_VERSION,
     METRIC_CGR_CONFIDENCE,
     decode_btsd,
     decode_cpb,
@@ -59,7 +58,6 @@ def _cpb_for_rover(rover: int) -> dict:
         F_DEFAULT_PROB: default,
         F_PATH_ENTRIES: paths,
         F_METRIC_TYPE: METRIC_CGR_CONFIDENCE,
-        F_VERSION: 1,
     }
 
 
@@ -69,7 +67,7 @@ def test_config1_confidences_roundtrip_as_cpb():
         wire = encode_cpb(data)
         back = decode_cpb(wire)
         assert back[F_METRIC_TYPE] == METRIC_CGR_CONFIDENCE
-        assert back[F_VERSION] == 1
+        assert 7 not in back
         # float16 snap: decoded probs close to originals
         orig = {nh: p for nh, p in data[F_PATH_ENTRIES]}
         for nh, p in back[F_PATH_ENTRIES]:

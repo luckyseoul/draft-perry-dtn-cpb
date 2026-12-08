@@ -13,8 +13,14 @@ apply local policy.
 Public surface:
     encode_cpb(data: dict) -> bytes      # cpb-data map -> CBOR bytes
     decode_cpb(buf: bytes) -> dict       # CBOR bytes -> cpb-data map
-    encode_btsd(data: dict) -> bytes     # cpb-data map -> CBOR bstr (BTSD)
+    encode_btsd(data: dict) -> bytes     # version-1 sequence -> CBOR bstr
     decode_btsd(buf: bytes) -> dict      # BTSD bstr -> cpb-data map
+
+The BTSD byte string contains a CBOR sequence (RFC 8742): a mandatory
+unsigned format version, then the cpb-data map. Version 1 is the only
+version this module interprets. Any other version raises
+UnsupportedCPBVersion so the caller can ignore that CPB. Map key 7 is
+not a version field. encode_cpb rejects it, and decode_cpb drops it.
 
 Float policy (Spec Section 3.4):
   - On encode: numeric probabilities are rounded to binary16. The private
@@ -40,8 +46,9 @@ import cbor2
 from cbor2._encoder import CBOREncoder as _PythonCBOREncoder
 
 CPB_BLOCK_TYPE_EXAMPLE = 200  # Spec uses 0xC8 in examples until IANA assigns
+CPB_FORMAT_VERSION = 1
 
-# Field numbers from Spec Section 3.2.1 / Figure 4
+# Field numbers from Spec Section 3.2.1. Key 7 is not the format version.
 F_DEFAULT_PROB = 0
 F_PATH_ENTRIES = 1
 F_TIMESTAMP = 2
@@ -49,7 +56,6 @@ F_SOURCE_PCE = 3
 F_VALIDITY = 4
 F_METRIC_TYPE = 5
 F_CONFIDENCE = 6
-F_VERSION = 7
 
 METRIC_PROPHET_DP = 0
 METRIC_CGR_CONFIDENCE = 1
@@ -62,7 +68,23 @@ METRIC_GENERIC = 4
 UINT64_MAX = (1 << 64) - 1
 IPN_LOCAL_NODE = (1 << 32) - 1
 MIN_NORMAL_BINARY16 = 2.0 ** -14
-_UINT_FIELDS = (F_TIMESTAMP, F_VALIDITY, F_METRIC_TYPE, F_VERSION)
+_UINT_FIELDS = (F_TIMESTAMP, F_VALIDITY, F_METRIC_TYPE)
+
+
+class UnsupportedCPBVersion(Exception):
+    """BTSD version item is an unsigned integer other than 1.
+
+    A version-1 receiver ignores the CPB. Callers log ``version`` and
+    continue without applying version-1 map rules. This is distinct from
+    a malformed block, which raises ValueError.
+    """
+
+    def __init__(self, version):
+        self.version = version
+        super().__init__(
+            f"CPB format version {version} is not {CPB_FORMAT_VERSION}; "
+            "ignore this CPB"
+        )
 
 
 def _require_uint(value, field):
@@ -183,8 +205,10 @@ def _encode_prob_float16(value: float, strict: bool = False) -> bytes:
 def encode_cpb(data: dict) -> bytes:
     """Encode a cpb-data dict to CBOR bytes per Spec Section 3.2.
 
-    The dict keys are the integer field numbers (0..7) plus optionally any
-    uint > 7 for future-extension fields.
+    The dict keys are the integer field numbers defined for version 1,
+    plus any uint > 7 for future-extension fields. Key 7 is rejected:
+    senders omit it, and it is not the format version. encode_btsd
+    places the version in front of this map.
 
     Probability fields (0, 6, and the second element of each path-entry) are
     encoded as deterministic float16 per Spec Section 3.4.  All other fields
@@ -199,6 +223,8 @@ def encode_cpb(data: dict) -> bytes:
 
     for key in data:
         _require_uint(key, "cpb-data key")
+    if 7 in data:
+        raise ValueError("key 7 is omitted by senders and ignored by version-1 receivers")
     _require_timestamp(data)
     # UInt key order equals the bytewise order of the preferred CBOR encoding.
     keys = sorted(data.keys())
@@ -250,9 +276,13 @@ def _encode_path_entries(entries) -> bytes:
 
 
 def encode_btsd(data: dict) -> bytes:
-    """Encode cpb-data as a CBOR byte string (the BTSD form per Spec 3.2)."""
-    inner = encode_cpb(data)
-    return cbor2.dumps(inner, canonical=True)  # cbor2 wraps as bstr
+    """Encode a version-1 BTSD byte string (Spec 3.2).
+
+    The byte string contains a CBOR sequence: unsigned version 1, then
+    the cpb-data map. The sequence has no surrounding CBOR array header.
+    """
+    inner = cbor2.dumps(CPB_FORMAT_VERSION, canonical=True) + encode_cpb(data)
+    return cbor2.dumps(inner, canonical=True)
 
 
 # ---------- decode ---------------------------------------------------------
@@ -398,8 +428,9 @@ def decode_cpb(buf: bytes) -> dict:
 
     Probability values outside [0.0, 1.0], NaN, and +/-Inf raise
     ValueError per Spec 3.4 / 3.4.1. Unknown extension fields (uint > 7) retain
-    cbor2's semantic values. Rejects duplicate keys, wrong known-field wire
-    types, incomplete items, and trailing bytes before semantic decoding.
+    cbor2's semantic values. Key 7 is ignored and omitted from the result.
+    Rejects duplicate keys, wrong known-field wire types, incomplete items,
+    and trailing bytes before semantic decoding.
     """
     _WireReader(buf).cpb()
     raw = cbor2.loads(buf)
@@ -407,6 +438,8 @@ def decode_cpb(buf: bytes) -> dict:
 
     out = {}
     for k, v in raw.items():
+        if k == 7:
+            continue
         if k == F_DEFAULT_PROB or k == F_CONFIDENCE:
             out[k] = _validate_prob(v, field=k)
         elif k == F_PATH_ENTRIES:
@@ -451,10 +484,34 @@ def _validate_path_entries(entries):
     return out
 
 
+def _sequence_version(buf: bytes):
+    """Return (version, offset of the following sequence item)."""
+    reader = _WireReader(buf)
+    if reader.pos == len(reader.buf):
+        raise ValueError("CPB sequence is missing the format version")
+    version = reader._uint("CPB format version")
+    return version, reader.pos
+
+
+def decode_cpb_sequence(buf: bytes) -> dict:
+    """Decode a version-then-map CBOR sequence into a cpb-data dict.
+
+    A version other than 1 raises UnsupportedCPBVersion and does not
+    interpret the following bytes. Version 1 requires exactly one
+    cpb-data map after the version item.
+    """
+    version, offset = _sequence_version(buf)
+    if version != CPB_FORMAT_VERSION:
+        raise UnsupportedCPBVersion(version)
+    return decode_cpb(buf[offset:])
+
+
 def decode_btsd(buf: bytes) -> dict:
-    """Decode BTSD bstr (which itself contains CBOR cpb-data) into a dict."""
+    """Decode a BTSD bstr whose content is a version-then-map sequence."""
     reader = _WireReader(buf)
     reader._typed_item((2,), "BTSD")
     reader.finish()
     inner = cbor2.loads(buf)
-    return decode_cpb(bytes(inner))
+    if not isinstance(inner, (bytes, bytearray)):
+        raise ValueError("BTSD must be a byte string")
+    return decode_cpb_sequence(bytes(inner))

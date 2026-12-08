@@ -57,14 +57,14 @@ def test_documented_wire_sizes():
     probability = {0: 0.5}
     metadata = {**probability, 2: 840000000, 4: 3600, 5: 1}
     paths = {**metadata, 1: [[100 + i, 0.5] for i in range(8)]}
-    complete = {**paths, 3: b"producer-node-100", 6: 0.75, 7: 1}
+    complete = {**paths, 3: b"producer-node-100", 6: 0.75}
     configurations = [probability, metadata, paths, complete]
     rows = doc.findall('.//table[@anchor="tab-cpb-sizes"]/tbody/tr')
     assert len(rows) == len(configurations)
     block_sizes = []
     for data, row in zip(configurations, rows):
         wire = encode_cpb(data)
-        block = cbor2.dumps([200, 2, 17, 0, wire])
+        block = cbor2.dumps([200, 2, 17, 0, cbor2.dumps(1) + wire])
         cells = ["".join(cell.itertext()).strip() for cell in row.findall("td")]
         assert [int(cells[1]), int(cells[2])] == [len(wire), len(block)]
         block_sizes.append(len(block))
@@ -131,6 +131,8 @@ def test_normative_scope_is_container_and_selection():
     binding = doc.find('.//figure[@anchor="fig-listing-3"]/sourcecode').text
     assert "Sec 7.3.3" in binding
     assert "Sec 8.3.3" not in binding
+    assert "bstr .cborseq cpb-sequence" in binding
+    assert "bstr .cbor cpb-data" not in binding
 
 
 def test_repository_docs_match_published_draft():

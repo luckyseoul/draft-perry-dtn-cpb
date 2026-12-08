@@ -4,8 +4,8 @@
 
 Delay/Disruption Tolerant Networking                            N. Perry
 Internet-Draft                                               Independent
-Intended status: Experimental                            7 December 2026
-Expires: 10 June 2027
+Intended status: Experimental                            8 December 2026
+Expires: 11 June 2027
 
 
          Probabilistic Contact Metadata for DTN Bundle Routing
@@ -44,7 +44,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 10 June 2027.
+   This Internet-Draft will expire on 11 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Perry                     Expires 10 June 2027                  [Page 1]
+Perry                     Expires 11 June 2027                  [Page 1]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -84,18 +84,18 @@ Table of Contents
      3.1.  Overview  . . . . . . . . . . . . . . . . . . . . . . . .   9
      3.2.  Block Structure . . . . . . . . . . . . . . . . . . . . .   9
        3.2.1.  Block Processing Flags  . . . . . . . . . . . . . . .  14
-       3.2.2.  Cyclic Redundancy Check (CRC) Handling  . . . . . . .  15
+       3.2.2.  Cyclic Redundancy Check (CRC) Handling  . . . . . . .  16
        3.2.3.  Hop Count Block Co-Presence . . . . . . . . . . . . .  16
      3.3.  Block Type Code . . . . . . . . . . . . . . . . . . . . .  16
        3.3.1.  IANA Registration . . . . . . . . . . . . . . . . . .  16
-       3.3.2.  Backwards Compatibility . . . . . . . . . . . . . . .  16
+       3.3.2.  Backwards Compatibility . . . . . . . . . . . . . . .  17
      3.4.  CBOR Encoding of Probability Values . . . . . . . . . . .  17
-       3.4.1.  Invalid Float Handling  . . . . . . . . . . . . . . .  18
+       3.4.1.  Invalid Float Handling  . . . . . . . . . . . . . . .  19
        3.4.2.  Encoding Details  . . . . . . . . . . . . . . . . . .  19
-       3.4.3.  Hex Encoding Table  . . . . . . . . . . . . . . . . .  19
+       3.4.3.  Hex Encoding Table  . . . . . . . . . . . . . . . . .  20
      3.5.  Metric-Type Semantics and Cross-Metric Comparison . . . .  20
      3.6.  Multiple CPBs in One Bundle . . . . . . . . . . . . . . .  23
-       3.6.1.  Per-Path Matching Rules . . . . . . . . . . . . . . .  24
+       3.6.1.  Per-Path Matching Rules . . . . . . . . . . . . . . .  25
    4.  Operational Semantics . . . . . . . . . . . . . . . . . . . .  26
      4.1.  Creation  . . . . . . . . . . . . . . . . . . . . . . . .  26
      4.2.  Processing by Intermediate Routers  . . . . . . . . . . .  26
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-Perry                     Expires 10 June 2027                  [Page 2]
+Perry                     Expires 11 June 2027                  [Page 2]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -165,7 +165,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                  [Page 3]
+Perry                     Expires 11 June 2027                  [Page 3]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -221,7 +221,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                  [Page 4]
+Perry                     Expires 11 June 2027                  [Page 4]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -277,7 +277,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                  [Page 5]
+Perry                     Expires 11 June 2027                  [Page 5]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                  [Page 6]
+Perry                     Expires 11 June 2027                  [Page 6]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -389,7 +389,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                  [Page 7]
+Perry                     Expires 11 June 2027                  [Page 7]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                  [Page 8]
+Perry                     Expires 11 June 2027                  [Page 8]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -474,43 +474,73 @@ Internet-Draft                   DTN CPB                   December 2026
 
 3.2.  Block Structure
 
-   The CPB has the standard bundle extension block structure defined in
-   [RFC9171].  The canonical block structure is a CBOR array per RFC
-   9171 Section 4.3.2.  The diagram shows field order schematically;
-   CBOR fields have variable-length encodings, so its columns do not
-   specify bit offsets or fixed field widths:
+   The CPB uses the canonical bundle block format defined in [RFC9171]
+   Section 4.3.2.  The block is a CBOR array.  Its elements appear in
+   this order: block type code, block number, block processing control
+   flags, CRC type, block-type-specific data, and, when the CRC type is
+   non-zero, the CRC.  The CRC type element precedes the block-type-
+   specific data.  The CRC element follows the block-type-specific data
+   and is present only when the CRC type is non-zero.  Each element is a
+   variable-length CBOR item.  The diagram shows that order; it does not
+   assign bit offsets or fixed field widths.
 
-   0                   1                   2                   3
-    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   |   Block Type = TBD   |          Block Number                 |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   |   Processing Flags = 0x11        |       CRC Type            |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   |             Block Data (CBOR-encoded CPB metadata)            |
-   |                            ...                                |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   |                       CRC (if used)                           |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-          Figure 1: Bundle Extension Block Field Order (Schematic)
-
-
+   +----------------------------------------------+
+   | Block type code                              |
+   +----------------------------------------------+
+   | Block number                                 |
+   +----------------------------------------------+
+   | Block processing control flags               |
+   +----------------------------------------------+
+   | CRC type                                     |
+   +----------------------------------------------+
+   | Block-type-specific data (definite bstr)     |
+   |   CBOR sequence: version, then cpb-data      |
+   +----------------------------------------------+
+   | CRC (present only when CRC type is non-zero) |
+   +----------------------------------------------+
 
 
 
-
-
-Perry                     Expires 10 June 2027                  [Page 9]
+Perry                     Expires 11 June 2027                  [Page 9]
 
 Internet-Draft                   DTN CPB                   December 2026
 
 
-   The block-type-specific data (BTSD) field is a CBOR byte string
-   (bstr) whose content is a CBOR-encoded cpb-data map.  This byte-
-   string embedding follows RFC 9171's canonical block structure, where
-   the BTSD type is bstr (not any).  The formal CDDL binding follows
-   below.
+       Figure 1: Canonical Block Array Order (RFC 9171 Section 4.3.2)
+
+   The block-type-specific data (BTSD) field is a definite-length CBOR
+   byte string ([RFC9171] Section 4.3.2).  The content of that byte
+   string is a CBOR sequence ([RFC8742]) of two data items, in this
+   order:
+
+   1.  Format version: a CBOR unsigned integer.  This item is mandatory.
+       The value 1 identifies the format defined by this specification.
+
+   2.  cpb-data: the CBOR map defined below.
+
+   The two items are concatenated.  The sequence has no surrounding CBOR
+   array header.  A decoder reads the version item before it interprets
+   the map.
+
+   A receiver that implements this specification MUST ignore a CPB whose
+   format version is an unsigned integer other than 1.  It MUST NOT
+   interpret the following bytes under the version-1 map rules.
+   Ignoring the CPB excludes it from routing use.  An unsupported
+   version does not, by itself, make the block malformed and does not
+   delete the bundle.
+
+   The version item MUST be a CBOR unsigned integer.  When the version
+   is 1, the remainder of the sequence MUST be exactly one cpb-data map
+   and MUST NOT contain trailing CBOR items or unused bytes.  A missing
+   version, a version item of any other CBOR type, or a version-1
+   sequence that violates that shape makes the CPB malformed.  Malformed
+   CPB content is handled as specified in Section 3.4.1.
+
+   Map key 7 has no defined meaning in version 1 and is not the format
+   version.  A version-1 receiver MUST ignore key 7 when it is present,
+   for any CBOR type of its value.  Presence of key 7 does not select a
+   format version and does not make the CPB malformed.  Senders MUST
+   omit key 7.
 
    The following annotated hex shows a CPB with default probability 0.75
    and a per-path probability of 1.0 for next-hop node 100.  CRC type 0
@@ -519,14 +549,28 @@ Internet-Draft                   DTN CPB                   December 2026
    the canonical block alone; a surrounding bundle and any BIB are not
    shown:
 
+
+
+
+
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 10]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    <CODE BEGINS>
    85                   ; canonical block: array with 5 elements
    18 C8                ; type=200 (RFC 9171 experimental range)
    02                   ; num=2
    11                   ; flags=0x11 (replicate; discard-if-unproc)
    00                   ; crc-type=0 (no CRC; CRC field omitted)
-   57                   ; BTSD: bstr (23 bytes)
-      A4                ; map with 4 entries
+   58 18                ; BTSD: bstr (24 bytes)
+      01                ; format version = 1
+      A4                ; cpb-data: map with 4 entries
       00 F93A00         ;   0: prob=0.75 (float16)
       01 81             ;   1: array of 1 path entry
          82             ;     [node, prob]
@@ -539,44 +583,50 @@ Internet-Draft                   DTN CPB                   December 2026
 
                  Figure 2: CPB Concrete Example (type: hex)
 
-   The CBOR data structure in the block-data field is defined as
-   follows.  The BTSD is byte-string-embedded per RFC 9171's canonical
-   block structure, using the CDDL socket and generic rules from RFC
-   9171 Appendix B:
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 10]
-
-Internet-Draft                   DTN CPB                   December 2026
-
+   The cpb-data map, which is the second item of the BTSD sequence, is
+   defined as follows.  The BTSD is a definite-length byte string per
+   RFC 9171's canonical block structure, using the CDDL socket and
+   generic rules from RFC 9171 Appendix B:
 
    <CODE BEGINS>
    ; Integration with RFC 9171 canonical block structure.
-   ; The BTSD is a bstr whose content is CBOR-encoded cpb-data.
+   ; The BTSD is a bstr whose content is a CBOR sequence (RFC 8742):
+   ; format version, then one cpb-data map. No surrounding array header.
    ; Hop-by-hop CPB MUST stay readable; do not BCB-encrypt (Sec 7.3.3).
    ; Plain bstr alt = RFC 9171 embedded-cbor (opaque BTSD).
 
    ; 200 = experimental-range example used in this document
    ; (RFC 9171 192-255). Replace after IANA assignment.
    $extension-block /=
-       extension-block-use<200, (bstr .cbor cpb-data / bstr)>
+       extension-block-use<200, (bstr .cborseq cpb-sequence / bstr)>
    <CODE ENDS>
 
              Figure 3: CPB Extension Block Binding (type: cddl)
 
+
+
+
+
+
+
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 11]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    <CODE BEGINS>
+   ; BTSD content is the CBOR sequence ~cpb-sequence (RFC 8742).
+   ; This array describes the items in order. Encoders emit the items
+   ; concatenated, with no CBOR array header.
+   cpb-sequence = [
+       version: 1,               ; format version (this specification)
+       data: cpb-data
+   ]
+
    cpb-data = {
        ? 0: probability,         ; Default/overall probability
        ? 1: [* path-entry],      ; per-path (SHOULD limit size; Sec 3.4)
@@ -585,7 +635,7 @@ Internet-Draft                   DTN CPB                   December 2026
        ? 4: uint,                ; Validity (seconds; requires field 2)
        ? 5: metric-type,         ; Metric type identifier
        ? 6: probability,         ; Profile-defined confidence
-       ? 7: uint,                ; format version (1 = this spec)
+       ? 7: any,                 ; ignored by a version-1 receiver
        * (int .gt 7) => any      ; Extensibility (future fields)
    }
 
@@ -610,24 +660,24 @@ Internet-Draft                   DTN CPB                   December 2026
    ) / uint                      ; Extensible via future assignment
    <CODE ENDS>
 
+                 Figure 4: CPB Data Structure (type: cddl)
+
+   *Note on bstr .cborseq embedding:* The CDDL .cborseq control operator
+   ([RFC8742]) indicates that the byte string contains a CBOR sequence
+   whose items match cpb-sequence, in order, with no surrounding array.
+   The plain bstr alternative in the extension-block binding matches the
 
 
 
-Perry                     Expires 10 June 2027                 [Page 11]
+Perry                     Expires 11 June 2027                 [Page 12]
 
 Internet-Draft                   DTN CPB                   December 2026
 
 
-                 Figure 4: CPB Data Structure (type: cddl)
-
-   *Note on bstr .cbor embedding:* The CDDL .cbor control operator
-   ([RFC8610] Section 3.8.4) indicates that the byte string contains
-   valid CBOR matching the cpb-data rule.  The plain bstr alternative in
-   the extension-block binding matches the RFC 9171 embedded-cbor
-   pattern and permits an opaque byte string at the structural binding
-   layer.  It does not authorize encryption of a CPB: CPB content
-   processing requires the cpb-data map, and the prohibition on BCB
-   encryption in Section 7.3.3 applies.
+   RFC 9171 embedded-cbor pattern and permits an opaque byte string at
+   the structural binding layer.  It does not authorize encryption of a
+   CPB: CPB content processing requires the version-1 cpb-data map, and
+   the prohibition on BCB encryption in Section 7.3.3 applies.
 
    *Field Semantics:*
 
@@ -655,25 +705,6 @@ Internet-Draft                   DTN CPB                   December 2026
       DTN Time 841924800000 ms is CPB timestamp 841924800 (0x322EC0C0).
 
    Field 3: Source PCE Identifier  An opaque byte string identifying the
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 12]
-
-Internet-Draft                   DTN CPB                   December 2026
-
-
       entity (e.g., a PCE or router) that computed the probability
       values in this CPB.  This field supports trust and policy
       decisions (see Section 7).  No particular encoding or registry is
@@ -691,6 +722,14 @@ Internet-Draft                   DTN CPB                   December 2026
       timestamp during which this probability estimate remains usable.
       A sender including field 4 MUST also include field 2; a receiver
       MUST treat field 4 without field 2 as malformed.  When the sum of
+
+
+
+Perry                     Expires 11 June 2027                 [Page 13]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
       timestamp and validity duration is less than the current time, the
       CPB is expired and MUST be ignored in full for routing (all
       probability fields, including per-path entries).  If field 4 is
@@ -715,20 +754,10 @@ Internet-Draft                   DTN CPB                   December 2026
       does not determine this value.  Routing algorithms MAY use
       compatible values for risk-aware forwarding.
 
-   Field 7: Version  CPB format version number.  If absent or set to 1,
-      the structure and semantics are as defined in this specification.
-      Receivers SHOULD process all recognized fields when encountering a
-      higher version number and MAY ignore unrecognized higher fields or
-      additional semantics defined in future specifications.  Senders
-      using only the fields defined here SHOULD omit the version field
-      or set it to 1.
-
-
-
-Perry                     Expires 10 June 2027                 [Page 13]
-
-Internet-Draft                   DTN CPB                   December 2026
-
+   Key 7  Key 7 has no defined meaning in version 1.  The format version
+      is the first item of the BTSD sequence, not this map key.  A
+      version-1 receiver MUST ignore key 7 when it is present.  Senders
+      MUST omit it.
 
    Receivers encountering an unrecognized metric-type value SHOULD
    ignore that CPB for routing unless local policy explicitly maps the
@@ -749,6 +778,13 @@ Internet-Draft                   DTN CPB                   December 2026
       of such a BIB MUST NOT set this bit.  Copies of that block cannot
       be verified before reassembly ([RFC9173] Section 6.5).  The block
       stays in one fragment and is usable again after reassembly.
+
+
+
+Perry                     Expires 11 June 2027                 [Page 14]
+
+Internet-Draft                   DTN CPB                   December 2026
+
 
    *  *Bit 4 (0x10): Discard block if it can't be processed:*
       Implementers MUST set this bit because the CPB is advisory routing
@@ -777,15 +813,6 @@ Internet-Draft                   DTN CPB                   December 2026
    modified during fragmentation.  If pruning changes a CPB with an
    attached CRC, the fragmenting node MUST recalculate that CRC.
 
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 14]
-
-Internet-Draft                   DTN CPB                   December 2026
-
-
    CPB replication does not by itself replicate a protecting BIB.  The
    BIB's "replicate in every fragment" flag is separate from the CPB
    flag.  When that BIB binds the CPB to the primary block, as
@@ -807,6 +834,14 @@ Internet-Draft                   DTN CPB                   December 2026
    changing the primary block for fragmentation prevents primary-bound
    verification before reassembly, as described in [RFC9173]
    Section 6.5.  A router requiring authenticated CPB input MUST treat
+
+
+
+Perry                     Expires 11 June 2027                 [Page 15]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    CPBs in fragments as unavailable for routing until reassembly permits
    verification, and use local routing state instead.  A node MUST NOT
    add a BIB or BCB to a bundle marked as a fragment ([RFC9172]
@@ -832,16 +867,6 @@ Internet-Draft                   DTN CPB                   December 2026
       16) or type 2 (CRC32C / Castagnoli) as defined by [RFC9171]
       Sections 4.2.1 and 4.2.2.
 
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 15]
-
-Internet-Draft                   DTN CPB                   December 2026
-
-
    Implementations SHOULD prefer BPSec BIBs (Section 7.3) over CRCs for
    integrity, using a context that provides cryptographic authentication
    as specified there.  A CRC detects transmission errors and does not
@@ -866,6 +891,13 @@ Internet-Draft                   DTN CPB                   December 2026
    registry ([RFC9171], Section 9.1), using an Unassigned value in
    16-191.  Until IANA assignment:
 
+
+
+Perry                     Expires 11 June 2027                 [Page 16]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    *  Implementations MAY use values in the 192-255 range, which the
       registry reserves for Private and/or Experimental Use ([RFC9171]
       Section 4.3.2)
@@ -884,19 +916,6 @@ Internet-Draft                   DTN CPB                   December 2026
 
    2.  If bit 4 (0x10) is set, as this specification requires, discard
        the unrecognized CPB and continue the bundle.
-
-
-
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 16]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    3.  This is the flag that [RFC9171] Section 4.2.4 names "Discard
        block if it can't be processed" and that the RFC 9171 Appendix B
@@ -927,6 +946,14 @@ Internet-Draft                   DTN CPB                   December 2026
    Implementations SHOULD choose probability values that are exactly
    representable in IEEE 754 binary16 (half-precision).  Binary16
    provides nearby approximations for values in [0.0, 1.0]; decimal
+
+
+
+Perry                     Expires 11 June 2027                 [Page 17]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    values such as 0.95 generally require rounding.  The reference
    encoder selects the nearest binary16 value after applying the small-
    value policy below.  When a value is representable in float16,
@@ -946,14 +973,6 @@ Internet-Draft                   DTN CPB                   December 2026
    float16 will incur 5 bytes (float32) or 9 bytes (float64) per value
    under deterministic encoding.  Receivers MUST accept finite CBOR
    float encodings (binary16, binary32, or binary64).  They MUST reject
-
-
-
-Perry                     Expires 10 June 2027                 [Page 17]
-
-Internet-Draft                   DTN CPB                   December 2026
-
-
    NaN and +/-Infinity as malformed, then MUST reject finite values
    outside [0.0, 1.0] as malformed.  Clamping out-of-range values to the
    interval endpoints is NOT RECOMMENDED because mapping a corrupted
@@ -972,16 +991,24 @@ Internet-Draft                   DTN CPB                   December 2026
    protection.  The CDDL for field 1 is [* path-entry] (unbounded); the
    limit of 8 is prose, not a CDDL constraint.
 
-   A CPB BTSD MUST contain exactly one cpb-data map, with no trailing
-   CBOR items or unused bytes.  Its keys MUST be unique unsigned
-   integers; duplicate keys make the CPB malformed, including duplicate
-   unknown field keys.  Receivers MUST detect duplicates before a
-   generic decoder collapses map entries.  Known fields MUST use the
-   CBOR types specified by the CDDL.  Booleans and tagged bignums are
-   not uints; probability fields require untagged CBOR floats even when
-   their values are exactly 0 or 1.  A uint is in the range 0 through
-   18446744073709551615.  Malformed CPB content is handled as specified
-   in Section 3.4.1.
+   A version-1 CPB BTSD MUST contain a CBOR sequence of exactly two
+   items, the format-version unsigned integer and one cpb-data map, with
+   no trailing CBOR items or unused bytes.  The map's keys MUST be
+   unique unsigned integers; duplicate keys make the CPB malformed,
+   including duplicate unknown field keys.  Receivers MUST detect
+   duplicates before a generic decoder collapses map entries.  Known
+   fields MUST use the CBOR types specified by the CDDL.  Booleans and
+   tagged bignums are not uints; probability fields require untagged
+   CBOR floats even when their values are exactly 0 or 1.  A uint is in
+   the range 0 through 18446744073709551615.  Malformed CPB content is
+   handled as specified in Section 3.4.1.
+
+
+
+Perry                     Expires 11 June 2027                 [Page 18]
+
+Internet-Draft                   DTN CPB                   December 2026
+
 
 3.4.1.  Invalid Float Handling
 
@@ -1000,15 +1027,6 @@ Internet-Draft                   DTN CPB                   December 2026
       between 0 and 2^-14 (the smallest normal binary16 value) SHOULD be
       flushed to zero for embedded FPU compatibility.  This threshold
       applies regardless of the received floating-point width.
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 18]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    *  *Malformed CBOR:* Discard the CPB block and continue processing
       the bundle.
@@ -1035,6 +1053,19 @@ Internet-Draft                   DTN CPB                   December 2026
 
          Figure 5: CBOR Encoding: Major Type 7, Additional Info 25
 
+
+
+
+
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 19]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
 3.4.3.  Hex Encoding Table
 
                +=============+==========+==========+=======+
@@ -1055,16 +1086,6 @@ Internet-Draft                   DTN CPB                   December 2026
 
                      Table 1: CBOR Encodings for Common
                              Probability Values
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 19]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    The 0.95 row denotes a nominal input: its nearest binary16 value,
    encoded as 0x3B9A, is 0.9501953125.  The other listed probabilities
@@ -1093,6 +1114,14 @@ Internet-Draft                   DTN CPB                   December 2026
       field 1 is present, each path entry for next-hop NH MUST carry the
       producer's estimate of P_(NH, dest) (the delivery predictability
       of that next hop toward the destination), not a repeat of
+
+
+
+Perry                     Expires 11 June 2027                 [Page 20]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
       P_(producer, dest) (see Section 5.1).  A consumer of field 0 MUST
       establish which PRoPHET node is the producer under the
       deployment's identity and trust policy, and MUST NOT substitute
@@ -1114,14 +1143,6 @@ Internet-Draft                   DTN CPB                   December 2026
       identified contacts.  The profile MAY obtain this context from a
       shared contact plan and the producer identity established by local
       policy; CPB does not encode that context itself.  The computing
-
-
-
-Perry                     Expires 10 June 2027                 [Page 20]
-
-Internet-Draft                   DTN CPB                   December 2026
-
-
       entity need not be the transmitting node.  Field 2 records
       estimate creation and field 4 limits estimate validity; neither
       identifies a contact interval.  A consumer MUST NOT infer that an
@@ -1149,34 +1170,19 @@ Internet-Draft                   DTN CPB                   December 2026
       utility into [0.0, 1.0] honestly, it SHOULD register a new metric-
       type or use metric-type 4 only as advisory.
 
+
+
+
+Perry                     Expires 11 June 2027                 [Page 21]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    metric-type 4 (generic)  Unspecified semantic.  The producer makes no
       claim beyond "value in [0.0, 1.0]".  Consumers SHOULD NOT assume
       any specific interpretation.  Suitable for experimental social or
       hybrid scores (centrality, similarity) until a dedicated metric-
       type is registered.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 21]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    *Comparability within a metric type:* Sharing a metric-type code does
    not by itself make values numerically comparable.  Before comparing
@@ -1220,19 +1226,18 @@ Internet-Draft                   DTN CPB                   December 2026
    types simultaneously (for example, a CPB with cgr-confidence from a
    PCE and a separate CPB with prophet-dp accumulated at intermediate
    hops).  The precedence rules of Section 3.6 apply within each
+
+
+
+Perry                     Expires 11 June 2027                 [Page 22]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    compatible metric and applicability group; across metric types, each
    CPB is consumed only by routers implementing that metric's algorithm.
    A router that does not understand a particular metric type MUST
    ignore that CPB and continue processing.
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 22]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    *Metric-type registry policy:* Future routing protocols defining new
    probability semantics SHOULD register a new metric-type code (see
@@ -1253,12 +1258,12 @@ Internet-Draft                   DTN CPB                   December 2026
 
    A bundle may accumulate multiple Contact Probability Blocks as it
    traverses the network.  Before applying precedence, a receiver MUST
-   exclude CPBs that are malformed, expired, outside the accepted
-   timestamp limits, or ineligible under its authorization and
-   authentication policy.  It MUST also exclude CPBs whose metric or
-   applicability context it cannot interpret for the routing operation.
-   Undated CPBs are eligible only under the explicit policy described
-   for field 4.
+   exclude CPBs that are malformed, expired, or outside the accepted
+   timestamp limits, CPBs whose format version is not 1, and CPBs that
+   are ineligible under its authorization and authentication policy.  It
+   MUST also exclude CPBs whose metric or applicability context it
+   cannot interpret for the routing operation.  Undated CPBs are
+   eligible only under the explicit policy described for field 4.
 
    The receiver MUST group eligible CPBs by metric type, applicability
    scope, and compatible normalization profile before resolving
@@ -1276,19 +1281,21 @@ Internet-Draft                   DTN CPB                   December 2026
        outrank one that passed both, including when every admitted
        producer has the same rank or the deployment assigns no ranks.
 
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 23]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    2.  Within that authentication and authorization class, and within
        the same producer rank when ranks are used, prefer a CPB with a
        timestamp over an undated CPB.  Among dated CPBs in that class,
        prefer the highest timestamp.
 
    3.  If still tied, prefer the highest bundle block number.
-
-
-
-Perry                     Expires 10 June 2027                 [Page 23]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    Selection applies to the whole CPB, not independently to each field
    or path entry.  A consumer MUST NOT fill gaps in the selected CPB
@@ -1303,7 +1310,8 @@ Internet-Draft                   DTN CPB                   December 2026
    ahead of an eligible CPB that passed both.
 
    <CODE BEGINS>
-   / CBOR Extended Diagnostic Notation (EDN) /
+   / BTSD content: CBOR sequence (RFC 8742), no array header /
+   1,                              / format version /
    {
        0: 0.75,                    / Default probability /
        1: [
@@ -1317,7 +1325,8 @@ Internet-Draft                   DTN CPB                   December 2026
         Figure 6: CPB with Per-Path Probabilities (type: cbor-diag)
 
    <CODE BEGINS>
-   A3                   ; map with 3 entries
+   01                   ; format version = 1
+   A3                   ; cpb-data: map with 3 entries
       00 F93A00         ; key 0: default prob = 0.75
       01 82             ; key 1: array with 2 path entries
          82             ; path entry [node, prob]
@@ -1327,7 +1336,15 @@ Internet-Draft                   DTN CPB                   December 2026
       05 01             ; key 5: metric-type = cgr-confidence
    <CODE ENDS>
 
-              Figure 7: CPB Per-Path Wire Encoding (type: hex)
+              Figure 7: CPB Per-Path BTSD Content (type: hex)
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 24]
+
+Internet-Draft                   DTN CPB                   December 2026
+
 
 3.6.1.  Per-Path Matching Rules
 
@@ -1336,15 +1353,6 @@ Internet-Draft                   DTN CPB                   December 2026
 
    1.  Match the next-hop node/EID against path-entry keys using the
        scheme's identity comparison rules.
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 24]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    2.  If a match is found and its metric-specific applicability context
        is established, use that probability.
@@ -1385,22 +1393,20 @@ Internet-Draft                   DTN CPB                   December 2026
    a full EID using a non-IPN URI scheme.  Implementations MUST NOT
    encode an IPN next-hop as a text-string EID.
 
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 25]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    *Scheme Mismatch Handling:* When the next-hop scheme does not match
    the CPB's path-entry scheme, implementations apply the same metric-
    specific default test above; if no applicable default exists, they
    treat the estimate as absent and use local routing state.
    Implementations SHOULD log the scheme mismatch under Section 6.4.
-
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 25]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
 4.  Operational Semantics
 
@@ -1444,19 +1450,17 @@ Internet-Draft                   DTN CPB                   December 2026
 
    When a router processes a bundle containing a CPB:
 
-   1.  *Read:* Apply the eligibility and selection rules in Section 3.6,
-       then consult only the applicable default or per-path values under
-       Section 3.6.1.
 
 
 
-
-
-
-Perry                     Expires 10 June 2027                 [Page 26]
+Perry                     Expires 11 June 2027                 [Page 26]
 
 Internet-Draft                   DTN CPB                   December 2026
 
+
+   1.  *Read:* Apply the eligibility and selection rules in Section 3.6,
+       then consult only the applicable default or per-path values under
+       Section 3.6.1.
 
    2.  *Decide:* Make the selected value available to the local routing
        protocol.  This specification does not define the forwarding
@@ -1501,18 +1505,17 @@ Internet-Draft                   DTN CPB                   December 2026
    *  *Priority:* Order bundles by selected probability during
       congestion.
 
-   *  *Risk-aware:* Weight a local decision by both the selected
-      probability and confidence (field 6).
 
 
 
 
-
-
-Perry                     Expires 10 June 2027                 [Page 27]
+Perry                     Expires 11 June 2027                 [Page 27]
 
 Internet-Draft                   DTN CPB                   December 2026
 
+
+   *  *Risk-aware:* Weight a local decision by both the selected
+      probability and confidence (field 6).
 
 4.4.  Stability Considerations and Feedback Dynamics
 
@@ -1562,10 +1565,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-
-
-
-Perry                     Expires 10 June 2027                 [Page 28]
+Perry                     Expires 11 June 2027                 [Page 28]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -1621,7 +1621,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 29]
+Perry                     Expires 11 June 2027                 [Page 29]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -1677,7 +1677,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 30]
+Perry                     Expires 11 June 2027                 [Page 30]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -1733,7 +1733,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 31]
+Perry                     Expires 11 June 2027                 [Page 31]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -1789,7 +1789,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 32]
+Perry                     Expires 11 June 2027                 [Page 32]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -1820,7 +1820,7 @@ Internet-Draft                   DTN CPB                   December 2026
    If the strip-and-replace optimization in Section 7.3.2 is not used,
    bundles can accumulate multiple CPBs across hops.  CPB size depends
    on the included fields and identifier lengths; the examples in
-   Section 9 range from 12 to 100 bytes per canonical block before BIB
+   Section 9 range from 13 to 99 bytes per canonical block before BIB
    overhead.  These are illustrative configurations, not size bounds.
    Implementations on memory-constrained nodes SHOULD bound the number
    of retained CPBs per bundle and apply the removal of earlier
@@ -1845,7 +1845,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 33]
+Perry                     Expires 11 June 2027                 [Page 33]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -1863,12 +1863,12 @@ Internet-Draft                   DTN CPB                   December 2026
 6.4.  Logging, Monitoring, and OAM
 
    Nodes SHOULD log CPB-related events (reception of invalid floats,
-   scheme mismatches, version numbers higher than supported, BIB
-   verification failures on CPBs, etc.) using deployment-defined
-   management procedures.  The adaptive information push in [RFC9675]
-   Section 4.3 is architectural guidance; neither that section nor CPB
-   defines a CPB event schema or logging API.  Logging SHOULD be rate
-   limited so malformed input cannot exhaust management resources.
+   scheme mismatches, CPB format versions other than 1, BIB verification
+   failures on CPBs, etc.) using deployment-defined management
+   procedures.  The adaptive information push in [RFC9675] Section 4.3
+   is architectural guidance; neither that section nor CPB defines a CPB
+   event schema or logging API.  Logging SHOULD be rate limited so
+   malformed input cannot exhaust management resources.
 
    When a CPB is discarded due to age, future-dated timestamp, or
    malformed content, a management event SHOULD be generated to aid
@@ -1901,7 +1901,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 34]
+Perry                     Expires 11 June 2027                 [Page 34]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -1957,7 +1957,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 35]
+Perry                     Expires 11 June 2027                 [Page 35]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2013,7 +2013,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 36]
+Perry                     Expires 11 June 2027                 [Page 36]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2069,7 +2069,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 37]
+Perry                     Expires 11 June 2027                 [Page 37]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2125,7 +2125,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 38]
+Perry                     Expires 11 June 2027                 [Page 38]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2181,7 +2181,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 39]
+Perry                     Expires 11 June 2027                 [Page 39]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2237,7 +2237,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 40]
+Perry                     Expires 11 June 2027                 [Page 40]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2293,7 +2293,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 41]
+Perry                     Expires 11 June 2027                 [Page 41]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2326,15 +2326,18 @@ Internet-Draft                   DTN CPB                   December 2026
    block type 200, block number 2, processing flags 0x11 (an unprotected
    CPB), and CRC type 0.  These counts exclude any BIB used for
    authentication under Section 7.3.  The canonical-block column
-   includes the array and BTSD byte-string headers.  Adding a CRC-16 or
-   CRC-32C value instead adds 3 or 5 bytes, respectively, including the
-   CRC byte-string header.
+   includes the array header, the BTSD byte-string header, and the one-
+   byte format version that precedes the map.  The map-byte column
+   counts only the cpb-data map.  Adding a CRC-16 or CRC-32C value
+   instead adds 3 or 5 bytes, respectively, including the CRC byte-
+   string header.
 
    Configuration A contains field 0 = 0.5.  B adds field 2 = 840000000,
    field 4 = 3600, and field 5 = 1.  C also includes eight field-1
    entries for uint next hops 100 through 107, each with probability
    0.5.  D includes all these fields and field 3 = the 17-byte string
-   "producer-node-100", field 6 = 0.75, and field 7 = 1.
+   "producer-node-100" and field 6 = 0.75.  Every example uses format
+   version 1.  Map key 7 is omitted.
 
 
 
@@ -2346,10 +2349,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-
-
-
-Perry                     Expires 10 June 2027                 [Page 42]
+Perry                     Expires 11 June 2027                 [Page 42]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2357,15 +2357,15 @@ Internet-Draft                   DTN CPB                   December 2026
     +========================+===============+=======================+
     | Configuration          | CPB map bytes | Canonical-block bytes |
     +========================+===============+=======================+
-    | A: Probability only    | 5             | 12                    |
+    | A: Probability only    | 5             | 13                    |
     +------------------------+---------------+-----------------------+
-    | B: Probability and     | 17            | 24                    |
+    | B: Probability and     | 17            | 25                    |
     | metadata               |               |                       |
     +------------------------+---------------+-----------------------+
-    | C: Eight next hops and | 67            | 75                    |
+    | C: Eight next hops and | 67            | 76                    |
     | metadata               |               |                       |
     +------------------------+---------------+-----------------------+
-    | D: All defined fields, | 92            | 100                   |
+    | D: All defined fields, | 90            | 99                    |
     | eight next hops        |               |                       |
     +------------------------+---------------+-----------------------+
 
@@ -2377,16 +2377,16 @@ Internet-Draft                   DTN CPB                   December 2026
    total bundle overhead.
 
     +=================+==============+==============+========+========+
-    | Payload (bytes) | A (12 bytes) | B (24 bytes) | C (75  | D (100 |
+    | Payload (bytes) | A (13 bytes) | B (25 bytes) | C (76  | D (99  |
     |                 |              |              | bytes) | bytes) |
     +=================+==============+==============+========+========+
-    | 50              | 24.0%        | 48.0%        | 150.0% | 200.0% |
+    | 50              | 26.0%        | 50.0%        | 152.0% | 198.0% |
     +-----------------+--------------+--------------+--------+--------+
-    | 256             | 4.7%         | 9.4%         | 29.3%  | 39.1%  |
+    | 256             | 5.1%         | 9.8%         | 29.7%  | 38.7%  |
     +-----------------+--------------+--------------+--------+--------+
-    | 1024            | 1.2%         | 2.3%         | 7.3%   | 9.8%   |
+    | 1024            | 1.3%         | 2.4%         | 7.4%   | 9.7%   |
     +-----------------+--------------+--------------+--------+--------+
-    | 4096            | 0.3%         | 0.6%         | 1.8%   | 2.4%   |
+    | 4096            | 0.3%         | 0.6%         | 1.9%   | 2.4%   |
     +-----------------+--------------+--------------+--------+--------+
 
          Table 5: Example CPB Bytes as a Percentage of Payload Size
@@ -2405,13 +2405,13 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 43]
+Perry                     Expires 11 June 2027                 [Page 43]
 
 Internet-Draft                   DTN CPB                   December 2026
 
 
       identifier lengths, decoder implementation, and floating-point
-      support.  The example maps above contain 5-92 bytes; extension
+      support.  The example maps above contain 5-90 bytes; extension
       values or longer identifiers can require more.  This document does
       not provide measured decoder timings.
 
@@ -2461,7 +2461,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 44]
+Perry                     Expires 11 June 2027                 [Page 44]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2517,7 +2517,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 45]
+Perry                     Expires 11 June 2027                 [Page 45]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2573,7 +2573,7 @@ Internet-Draft                   DTN CPB                   December 2026
 
 
 
-Perry                     Expires 10 June 2027                 [Page 46]
+Perry                     Expires 11 June 2027                 [Page 46]
 
 Internet-Draft                   DTN CPB                   December 2026
 
@@ -2600,6 +2600,10 @@ Internet-Draft                   DTN CPB                   December 2026
               DOI 10.17487/RFC8949, December 2020,
               <https://www.rfc-editor.org/info/rfc8949>.
 
+   [RFC8742]  Bormann, C., "Concise Binary Object Representation (CBOR)
+              Sequences", RFC 8742, DOI 10.17487/RFC8742, February 2020,
+              <https://www.rfc-editor.org/info/rfc8742>.
+
    [RFC8610]  Birkholz, H., Vigano, C., and C. Bormann, "Concise Data
               Definition Language (CDDL): A Notational Convention to
               Express Concise Binary Object Representation (CBOR) and
@@ -2622,18 +2626,18 @@ Internet-Draft                   DTN CPB                   December 2026
 
 12.2.  Informative References
 
-   [IPNSIG2023]
-              Kaneko, Y., Cerf, V., Tabunshchyk, H., Burleigh, S.,
-              Blanchet, M., Scott, K., Suzuki, K., Garcia, O., Chappell,
-              L., Danielson, H., Pace, S., Green, J., and J. Schier,
 
 
 
-Perry                     Expires 10 June 2027                 [Page 47]
+Perry                     Expires 11 June 2027                 [Page 47]
 
 Internet-Draft                   DTN CPB                   December 2026
 
 
+   [IPNSIG2023]
+              Kaneko, Y., Cerf, V., Tabunshchyk, H., Burleigh, S.,
+              Blanchet, M., Scott, K., Suzuki, K., Garcia, O., Chappell,
+              L., Danielson, H., Pace, S., Green, J., and J. Schier,
               "Solar System Internet Architecture and Governance -- from
               the Moon to Mars and beyond", September 2023,
               <https://www.ipnsig.org/_files/ugd/
@@ -2674,21 +2678,23 @@ Internet-Draft                   DTN CPB                   December 2026
               tolerant networking, DOI 10.1145/1080139.1080143, 2005,
               <https://doi.org/10.1145/1080139.1080143>.
 
+
+
+
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 48]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    [CGREB]    Birrane, E., "Contact Graph Routing Extension Block",
               Expired, Work in Progress, Internet-Draft, draft-irtf-
               dtnrg-cgreb-00, 30 September 2013,
               <https://datatracker.ietf.org/doc/html/draft-irtf-dtnrg-
               cgreb-00>.
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 48]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    [SABR]     Consultative Committee for Space Data Systems, "Schedule-
               Aware Bundle Routing", CCSDS 734.3-B-1, July 2019,
@@ -2732,19 +2738,20 @@ Appendix A.  Mars Mission Scenario
    Consider a Mars rover (node 200) communicating with an Earth relay
    station via an orbiter (node 100):
 
+
+
+
+Perry                     Expires 11 June 2027                 [Page 49]
+
+Internet-Draft                   DTN CPB                   December 2026
+
+
    1.  *Initial contact:* Rover creates a critical status bundle with a
        CPB indicating default probability 0.6 (dusty conditions),
        metric-type 1 (cgr-confidence), a creation timestamp, and
        validity_duration 3600s.  A shared applicability profile binds
        the default to the rover-to-orbiter contact identified in the
        contact plan.
-
-
-
-Perry                     Expires 10 June 2027                 [Page 49]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    2.  *Rover-to-orbiter:* A confidence-weighted consumer using cost =
        latency / confidence prefers a later, higher-confidence contact
@@ -2777,8 +2784,23 @@ Appendix C.  Change Log
 
 C.1.  draft-perry-dtn-cpb-00
 
-   *  Contact Probability Block wire format with CBOR float16 encoding,
-      deterministic encoding rules, and format version field (key 7).
+   *  Contact Probability Block wire format with CBOR float16 encoding
+      and deterministic encoding rules.
+
+   *  The block-type-specific data is a CBOR sequence.  The first item
+      is a mandatory unsigned-integer format version and the second item
+      is the cpb-data map.  This document defines version 1.  A receiver
+      ignores a CPB whose version is not 1.  Map key 7 is not a version
+      field.  A version-1 receiver ignores key 7 when it is present, and
+      senders omit it.
+
+
+
+
+Perry                     Expires 11 June 2027                 [Page 50]
+
+Internet-Draft                   DTN CPB                   December 2026
+
 
    *  CPB Metric Types registry with private-use range 192-255; metric
       applicability, lifetime, and precedence rules.
@@ -2789,18 +2811,6 @@ C.1.  draft-perry-dtn-cpb-00
 
    *  Relationship to PRoPHET, MaxProp, RAPID, Spray-and-Wait, CGR,
       DTNMA, SAND, and BPv7 updates (RFC 9713, RFC 9758).
-
-
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 50]
-
-Internet-Draft                   DTN CPB                   December 2026
-
 
    *  Experiment description with evaluation metrics and success
       criteria.  Illustrative stability parameters (hysteresis
@@ -2843,14 +2853,4 @@ Author's Address
 
 
 
-
-
-
-
-
-
-
-
-
-
-Perry                     Expires 10 June 2027                 [Page 51]
+Perry                     Expires 11 June 2027                 [Page 51]

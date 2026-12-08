@@ -45,7 +45,7 @@ class CPBValidationTests(unittest.TestCase):
     def test_known_uint_fields_reject_semantically_coerced_values(self):
         invalid = ("f4", "f5", "20", "f90000", "c24101", "d9d9f700",
                    "c249010000000000000000", "40", "60", "80", "a0", "f6")
-        for key in (2, 4, 5, 7):
+        for key in (2, 4, 5):
             for value in invalid:
                 with self.subTest(key=key, value=value):
                     wire = field_wire(key, bytes.fromhex(value))
@@ -84,10 +84,10 @@ class CPBValidationTests(unittest.TestCase):
         data = {1: [[100, 0.5], [fqnn, 0.75], [cpb.UINT64_MAX, 1.0],
                     ["dtn://node/service", 0.25]],
                 2: cpb.UINT64_MAX, 3: b"\x00\xff", 4: cpb.UINT64_MAX,
-                5: cpb.UINT64_MAX, 7: cpb.UINT64_MAX, cpb.UINT64_MAX: None}
+                5: cpb.UINT64_MAX, cpb.UINT64_MAX: None}
         self.assertEqual(cpb.decode_cpb(cpb.encode_cpb(data)), data)
         self.assertEqual(fqnn, 0x000EE86800000064)
-        for key in (2, 4, 5, 7):
+        for key in (2, 4, 5):
             for value in (-1, True, False, 1.0, 1 << 64):
                 with self.subTest(key=key, value=value):
                     invalid = {2: 0, key: value}
@@ -97,8 +97,52 @@ class CPBValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cpb.encode_cpb({key: None})
 
-    def test_unknown_version_retained_and_validity_requires_timestamp(self):
-        self.assertEqual(cpb.decode_cpb(cpb.encode_cpb({7: 123})), {7: 123})
+    def test_version_first_sequence_unknown_version_and_ignored_key_7(self):
+        data = {0: 0.5, 2: 1, 4: 2}
+        sequence = cbor2.loads(cpb.encode_btsd(data))
+        self.assertEqual(sequence[0], cpb.CPB_FORMAT_VERSION)
+        self.assertEqual(sequence[1:], cpb.encode_cpb(data))
+        self.assertEqual(cpb.decode_btsd(cpb.encode_btsd(data)), data)
+        self.assertEqual(cpb.decode_cpb_sequence(sequence), data)
+
+        for value in (1, 123, "legacy", b"x", [1], {1: 2}):
+            with self.assertRaisesRegex(ValueError, "key 7"):
+                cpb.encode_cpb({0: 0.5, 7: value})
+            with self.assertRaisesRegex(ValueError, "key 7"):
+                cpb.encode_btsd({0: 0.5, 7: value})
+            decoded = cpb.decode_cpb(cbor2.dumps({0: 0.5, 7: value}))
+            self.assertEqual(decoded, {0: 0.5})
+            wrapped = cpb.decode_btsd(cbor2.dumps(b"\x01" + cbor2.dumps({0: 0.5, 7: value})))
+            self.assertEqual(wrapped, {0: 0.5})
+        self.assertEqual(cpb.decode_cpb(bytes.fromhex("a10760")), {})
+        self.assertEqual(cpb.decode_btsd(cbor2.dumps(bytes.fromhex("01a10760"))), {})
+        self.reject(bytes.fromhex("a207010702"))
+
+        with self.assertRaises(ValueError):
+            cpb.decode_btsd(cbor2.dumps(cpb.encode_cpb(data)))
+        with self.assertRaises(ValueError):
+            cpb.decode_cpb_sequence(cbor2.dumps([1, {0: 0.5}]))
+        with self.assertRaises(ValueError):
+            cpb.decode_cpb_sequence(bytes.fromhex("01a000"))
+        for seq in (b"", b"\x20", b"\x61\x31", b"\xf6", b"\xa0"):
+            with self.assertRaises(ValueError):
+                cpb.decode_cpb_sequence(seq)
+
+        for version, rest in (
+            (0, b"\xa0"),
+            (2, b"\xa0"),
+            (2, b"\xff"),
+            (2, b""),
+            (24, b"\xa0"),
+            (cpb.UINT64_MAX, b""),
+        ):
+            seq = cbor2.dumps(version) + rest
+            with self.assertRaises(cpb.UnsupportedCPBVersion) as caught:
+                cpb.decode_cpb_sequence(seq)
+            self.assertEqual(caught.exception.version, version)
+            with self.assertRaises(cpb.UnsupportedCPBVersion):
+                cpb.decode_btsd(cbor2.dumps(seq))
+
         with self.assertRaisesRegex(ValueError, "requires"):
             cpb.encode_cpb({4: 1})
         with self.assertRaisesRegex(ValueError, "requires"):
@@ -127,7 +171,7 @@ class CPBValidationTests(unittest.TestCase):
 
     def test_all_truncated_prefixes_rejected(self):
         data = {0: 0.75, 1: [[(977000 << 32) | 100, 0.5]], 2: 100,
-                3: b"producer", 4: 3600, 5: 1, 6: 0.5, 7: 1,
+                3: b"producer", 4: 3600, 5: 1, 6: 0.5,
                 8: cbor2.CBORTag(60000, {"nested": [1, b"text"]})}
         for wire, decoder in ((cpb.encode_cpb(data), cpb.decode_cpb),
                               (cpb.encode_btsd(data), cpb.decode_btsd)):
@@ -141,7 +185,8 @@ class CPBValidationTests(unittest.TestCase):
                              "035f41614162ffff")
         expected = {0: 0.5, 1: [[100, 1.0]], 3: b"ab"}
         self.assertEqual(cpb.decode_cpb(wire), expected)
-        outer = b"\x5f" + cbor2.dumps(wire[:5]) + cbor2.dumps(wire[5:]) + b"\xff"
+        content = b"\x01" + wire
+        outer = b"\x5f" + cbor2.dumps(content[:5]) + cbor2.dumps(content[5:]) + b"\xff"
         self.assertEqual(cpb.decode_btsd(outer), expected)
         text_wire = b"\xa1\x01\x81\x82\x7f" + cbor2.dumps("dtn:")
         text_wire += cbor2.dumps("//node") + b"\xff\xf9\x38\x00"
