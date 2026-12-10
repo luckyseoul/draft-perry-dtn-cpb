@@ -39,18 +39,18 @@
 <meta content="draft-perry-dtn-cpb-00" name="ietf.draft">
 <!-- Generator version information:
   xml2rfc 3.35.0
-    Python 3.12.3
+    Python 3.13.18
     ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
-    Jinja2 3.1.2
-    lxml 6.2.1
+    Jinja2 3.1.6
+    lxml 6.1.3
     natsort 8.4.0
-    platformdirs 4.14.9
+    platformdirs 4.14.8
     pycountry 26.2.16
-    PyYAML 6.0.1
+    PyYAML 6.0.4
     requests 2.34.2
-    wcwidth 0.9.6
+    wcwidth 0.9.5
 -->
 <link href="draft-perry-dtn-cpb.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1252,7 +1252,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Perry</td>
-<td class="center">Expires 11 June 2027</td>
+<td class="center">Expires 13 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1265,12 +1265,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-perry-dtn-cpb-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-08" class="published">8 December 2026</time>
+<time datetime="2026-12-10" class="published">10 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Experimental</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-11">11 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-13">13 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1319,7 +1319,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 11 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 13 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1926,9 +1926,6 @@ li > p:last-of-type:only-child {
                 Protocol Security (BPSec) <span>[<a href="#RFC9172" class="cite xref">RFC9172</a>]</span>) would
                 break if routers modified destinations<a href="#section-2.1.1-2.5" class="pilcrow">¶</a>
 </li>
-            <li class="normal" id="section-2.1.1-2.6">EID-based duplicate detection would fail when the same
-                logical endpoint has multiple representations<a href="#section-2.1.1-2.6" class="pilcrow">¶</a>
-</li>
           </ul>
 </section>
 </div>
@@ -2327,6 +2324,13 @@ metric-type = &amp;(
             version-1 receiver <span class="bcp14">MUST</span> ignore key 7 when it is
             present. Senders <span class="bcp14">MUST</span> omit it.<a href="#section-3.2-16.16" class="pilcrow">¶</a>
 </dd>
+          <dd class="break"></dd>
+<dt id="section-3.2-16.17">Keys greater than 7</dt>
+          <dd style="margin-left: 1.5em" id="section-3.2-16.18">
+            Unassigned in version 1. A version-1 receiver
+            <span class="bcp14">MUST</span> ignore them, subject to the duplicate-key
+            rule in <a href="#cbor-encoding" class="auto internal xref">Section 3.4</a>.<a href="#section-3.2-16.18" class="pilcrow">¶</a>
+</dd>
         <dd class="break"></dd>
 </dl>
 <p id="section-3.2-17">
@@ -2576,9 +2580,11 @@ metric-type = &amp;(
           (half-precision). Binary16 provides nearby approximations for
           values in [0.0, 1.0]; decimal values such as 0.95 generally require
           rounding. The reference encoder selects the nearest binary16 value
-          after applying the small-value policy below. When a value is representable in
-          float16, <span>[<a href="#RFC8949" class="cite xref">RFC8949</a>]</span> Section 4.2.1's deterministic
-          encoding requirement ensures it will be encoded in 3 bytes.<a href="#section-3.4-2" class="pilcrow">¶</a></p>
+          after applying the small-value policy below. Senders
+          <span class="bcp14">SHOULD</span> encode the BTSD using the core deterministic
+          encoding requirements of <span>[<a href="#RFC8949" class="cite xref">RFC8949</a>]</span> Section 4.2.1;
+          the sizes in this document assume that encoding. Under it, a
+          value representable in float16 is encoded in 3 bytes.<a href="#section-3.4-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-3.4-3.1">
             <strong>Range:</strong> [0.0, 1.0], sufficient for all
@@ -2668,14 +2674,14 @@ metric-type = &amp;(
                 applies regardless of the received floating-point width.<a href="#section-3.4.1-2.5" class="pilcrow">¶</a>
 </li>
             <li class="normal" id="section-3.4.1-2.6">
-              <strong>Malformed CBOR:</strong> Discard the CPB block and
-                continue processing the bundle.<a href="#section-3.4.1-2.6" class="pilcrow">¶</a>
+              <strong>Malformed CBOR:</strong> Ignore the CPB for routing
+                and continue processing the bundle.<a href="#section-3.4.1-2.6" class="pilcrow">¶</a>
 </li>
           </ul>
 <p id="section-3.4.1-3">
             In all error cases, implementations <span class="bcp14">SHOULD</span> log the
             error (including source, timestamp, and offending value) for
-            debugging. The discard-and-continue behavior above applies to
+            debugging. The ignore-and-continue behavior above applies to
             CPB-specific parsing or value errors inside a well-formed
             canonical block and BTSD byte string. CPB processing
             <span class="bcp14">MUST NOT</span> request bundle deletion for those
@@ -3157,12 +3163,12 @@ A3                   ; cpb-data: map with 3 entries
             <strong>Forward skew tolerance:</strong> Apply a configurable
               drift threshold (for example, 600 seconds). CPBs with timestamps
               &gt; current time + drift threshold <span class="bcp14">MUST</span> be
-              discarded.<a href="#section-4.1-5.1" class="pilcrow">¶</a>
+              ignored for routing.<a href="#section-4.1-5.1" class="pilcrow">¶</a>
 </li>
           <li class="normal" id="section-4.1-5.2">
             <strong>Backward skew/age threshold:</strong> CPBs with
               timestamps &lt; current time - max_age <span class="bcp14">MUST</span> be
-              discarded (for example, max_age of 86400s interplanetary or
+              ignored for routing (for example, max_age of 86400s interplanetary or
               3600s terrestrial).<a href="#section-4.1-5.2" class="pilcrow">¶</a>
 </li>
           <li class="normal" id="section-4.1-5.3">
@@ -3682,7 +3688,7 @@ A3                   ; cpb-data: map with 3 entries
           or logging API. Logging <span class="bcp14">SHOULD</span> be rate limited
           so malformed input cannot exhaust management resources.<a href="#section-6.4-1" class="pilcrow">¶</a></p>
 <p id="section-6.4-2">
-          When a CPB is discarded due to age, future-dated timestamp, or
+          When a CPB is ignored due to age, future-dated timestamp, or
           malformed content, a management event <span class="bcp14">SHOULD</span> be
           generated to aid debugging of clock skew or misbehaving
           producers.<a href="#section-6.4-2" class="pilcrow">¶</a></p>
@@ -4015,7 +4021,11 @@ A3                   ; cpb-data: map with 3 entries
           authentication with a MAC or digital signature. A receiver
           <span class="bcp14">MUST</span> verify that protection and apply
           <a href="#trust-authorization" class="auto internal xref">Section 7.2.1</a> before using a CPB under
-          such a policy. An absent or unacceptable CPB supplies no routing
+          such a policy. A MAC attributes a CPB to a single producer only
+          when its key is not shared beyond that producer and its
+          verifiers; with a key shared among several nodes, any holder can
+          produce it (<span>[<a href="#RFC9172" class="cite xref">RFC9172</a>]</span> Section 8.1). An absent or
+          unacceptable CPB supplies no routing
           estimate; local routing state remains available. CPB does not
           require security operations on a bundle that carries no CPB.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <p id="section-7.3-2">
@@ -4109,7 +4119,7 @@ A3                   ; cpb-data: map with 3 entries
 <li class="normal" id="section-7.4-1.1">MAC or signature verification, bundle-binding checks, and
               producer authorization before authenticated routing use<a href="#section-7.4-1.1" class="pilcrow">¶</a>
 </li>
-          <li class="normal" id="section-7.4-1.2">Timestamp validation (discard old or future-dated CPBs)<a href="#section-7.4-1.2" class="pilcrow">¶</a>
+          <li class="normal" id="section-7.4-1.2">Timestamp validation (ignore old or future-dated CPBs)<a href="#section-7.4-1.2" class="pilcrow">¶</a>
 </li>
           <li class="normal" id="section-7.4-1.3">Secondary validation against compatible local evidence under
               the applicable metric profile<a href="#section-7.4-1.3" class="pilcrow">¶</a>
@@ -4677,7 +4687,7 @@ A3                   ; cpb-data: map with 3 entries
 <dd class="break"></dd>
 <dt id="I-D.ietf-dtn-bpsec-cose">[I-D.ietf-dtn-bpsec-cose]</dt>
         <dd>
-<span class="refAuthor">Sipos, B.</span>, <span class="refTitle">"Bundle Protocol Security (BPSec) COSE Context"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-dtn-bpsec-cose-19</span>, <time datetime="2026-11-19" class="refDate">19 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-19">https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-19</a>&gt;</span>. </dd>
+<span class="refAuthor">Sipos, B.</span>, <span class="refTitle">"Bundle Protocol Security (BPSec) COSE Context"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-dtn-bpsec-cose-21</span>, <time datetime="2026-12-04" class="refDate">4 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-21">https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-21</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.ietf-dtn-bp-sand">[I-D.ietf-dtn-bp-sand]</dt>
         <dd>

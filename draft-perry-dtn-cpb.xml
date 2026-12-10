@@ -23,7 +23,7 @@
         <email>nick@perrybrandsllc.com</email>
       </address>
     </author>
-    <date year="2026" month="December" day="8"/>
+    <date year="2026" month="December" day="10"/>
     <area>Internet</area>
     <workgroup>Delay/Disruption Tolerant Networking</workgroup>
     <keyword>DTN</keyword>
@@ -318,8 +318,6 @@
             <li>Security mechanisms binding bundles to specific EIDs (Bundle
                 Protocol Security (BPSec) <xref target="RFC9172"/>) would
                 break if routers modified destinations</li>
-            <li>EID-based duplicate detection would fail when the same
-                logical endpoint has multiple representations</li>
           </ul>
         </section>
         <section anchor="router-modification">
@@ -668,6 +666,12 @@ metric-type = &(
             version-1 receiver <bcp14>MUST</bcp14> ignore key 7 when it is
             present. Senders <bcp14>MUST</bcp14> omit it.
           </dd>
+          <dt>Keys greater than 7</dt>
+          <dd>
+            Unassigned in version 1. A version-1 receiver
+            <bcp14>MUST</bcp14> ignore them, subject to the duplicate-key
+            rule in <xref target="cbor-encoding"/>.
+          </dd>
         </dl>
         <t>
           Receivers encountering an unrecognized metric-type value
@@ -880,9 +884,11 @@ metric-type = &(
           (half-precision). Binary16 provides nearby approximations for
           values in [0.0, 1.0]; decimal values such as 0.95 generally require
           rounding. The reference encoder selects the nearest binary16 value
-          after applying the small-value policy below. When a value is representable in
-          float16, <xref target="RFC8949"/> Section 4.2.1's deterministic
-          encoding requirement ensures it will be encoded in 3 bytes.
+          after applying the small-value policy below. Senders
+          <bcp14>SHOULD</bcp14> encode the BTSD using the core deterministic
+          encoding requirements of <xref target="RFC8949"/> Section 4.2.1;
+          the sizes in this document assume that encoding. Under it, a
+          value representable in float16 is encoded in 3 bytes.
         </t>
         <ul>
           <li><strong>Range:</strong> [0.0, 1.0], sufficient for all
@@ -955,13 +961,13 @@ metric-type = &(
                 normal binary16 value) <bcp14>SHOULD</bcp14> be flushed
                 to zero for embedded FPU compatibility. This threshold
                 applies regardless of the received floating-point width.</li>
-            <li><strong>Malformed CBOR:</strong> Discard the CPB block and
-                continue processing the bundle.</li>
+            <li><strong>Malformed CBOR:</strong> Ignore the CPB for routing
+                and continue processing the bundle.</li>
           </ul>
           <t>
             In all error cases, implementations <bcp14>SHOULD</bcp14> log the
             error (including source, timestamp, and offending value) for
-            debugging. The discard-and-continue behavior above applies to
+            debugging. The ignore-and-continue behavior above applies to
             CPB-specific parsing or value errors inside a well-formed
             canonical block and BTSD byte string. CPB processing
             <bcp14>MUST NOT</bcp14> request bundle deletion for those
@@ -1394,10 +1400,10 @@ A3                   ; cpb-data: map with 3 entries
           <li><strong>Forward skew tolerance:</strong> Apply a configurable
               drift threshold (for example, 600 seconds). CPBs with timestamps
               &gt; current time + drift threshold <bcp14>MUST</bcp14> be
-              discarded.</li>
+              ignored for routing.</li>
           <li><strong>Backward skew/age threshold:</strong> CPBs with
               timestamps &lt; current time - max_age <bcp14>MUST</bcp14> be
-              discarded (for example, max_age of 86400s interplanetary or
+              ignored for routing (for example, max_age of 86400s interplanetary or
               3600s terrestrial).</li>
           <li><strong>Deployment-specific adjustment:</strong> Networks
               <bcp14>SHOULD</bcp14> define explicit max_drift and max_age per
@@ -1846,7 +1852,7 @@ A3                   ; cpb-data: map with 3 entries
           so malformed input cannot exhaust management resources.
         </t>
         <t>
-          When a CPB is discarded due to age, future-dated timestamp, or
+          When a CPB is ignored due to age, future-dated timestamp, or
           malformed content, a management event <bcp14>SHOULD</bcp14> be
           generated to aid debugging of clock skew or misbehaving
           producers.
@@ -2123,7 +2129,11 @@ A3                   ; cpb-data: map with 3 entries
           authentication with a MAC or digital signature. A receiver
           <bcp14>MUST</bcp14> verify that protection and apply
           <xref target="trust-authorization"/> before using a CPB under
-          such a policy. An absent or unacceptable CPB supplies no routing
+          such a policy. A MAC attributes a CPB to a single producer only
+          when its key is not shared beyond that producer and its
+          verifiers; with a key shared among several nodes, any holder can
+          produce it (<xref target="RFC9172"/> Section 8.1). An absent or
+          unacceptable CPB supplies no routing
           estimate; local routing state remains available. CPB does not
           require security operations on a bundle that carries no CPB.
         </t>
@@ -2205,7 +2215,7 @@ A3                   ; cpb-data: map with 3 entries
         <ul>
           <li>MAC or signature verification, bundle-binding checks, and
               producer authorization before authenticated routing use</li>
-          <li>Timestamp validation (discard old or future-dated CPBs)</li>
+          <li>Timestamp validation (ignore old or future-dated CPBs)</li>
           <li>Secondary validation against compatible local evidence under
               the applicable metric profile</li>
           <li>Conservative thresholds for critical payloads</li>
@@ -2845,13 +2855,13 @@ A3                   ; cpb-data: map with 3 entries
         <seriesInfo name="Internet-Draft" value="draft-burleigh-dtnrg-cgr-01"/>
         <refcontent>Expired</refcontent>
       </reference>
-      <reference anchor="I-D.ietf-dtn-bpsec-cose" target="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-19">
+      <reference anchor="I-D.ietf-dtn-bpsec-cose" target="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-21">
         <front>
           <title>Bundle Protocol Security (BPSec) COSE Context</title>
           <author initials="B." surname="Sipos" fullname="B. Sipos"/>
-          <date year="2026" month="November" day="19"/>
+          <date year="2026" month="December" day="4"/>
         </front>
-        <seriesInfo name="Internet-Draft" value="draft-ietf-dtn-bpsec-cose-19"/>
+        <seriesInfo name="Internet-Draft" value="draft-ietf-dtn-bpsec-cose-21"/>
         <refcontent>Work in Progress</refcontent>
       </reference>
       <reference anchor="I-D.ietf-dtn-bp-sand" target="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bp-sand-05">
