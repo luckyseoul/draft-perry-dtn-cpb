@@ -149,7 +149,7 @@
             whatever information is needed to support route computation;
             utilizing that information in common ways that assure coherent
             forwarding." CPB standardizes propagation of the information:
-            the wire format (<xref target="cbor-encoding"/>) and the
+            the wire format (<xref target="block-structure"/>) and the
             precedence and matching rules that select which carried value
             applies (<xref target="multiple-cpbs"/>,
             <xref target="per-path-matching"/>,
@@ -158,12 +158,13 @@
           </dd>
         </dl>
         <t><xref target="relationship-protocols"/> positions CPB relative to
-          the routing-protocol families catalogued in IPNSIG Section 4.2 and
-          its Appendix A: PRoPHET <xref target="RFC6693"/>, Spray and Wait
-          <xref target="Spyropoulos05"/>, Schedule-Aware Bundle Routing
-          (SABR) <xref target="SABR"/>, Contact Graph Routing (CGR)
-          <xref target="CGR"/>, and Opportunistic CGR with
-          Uncertain Contact Plans (CGR-UCoP) <xref target="Raverta21"/>. CPB
+          routing protocols listed in Appendix A of the IPNSIG report,
+          including PRoPHET <xref target="RFC6693"/>, Spray and Wait
+          <xref target="Spyropoulos05"/>, and Schedule-Aware Bundle Routing
+          (SABR) <xref target="SABR"/>, which is based on Contact Graph
+          Routing (CGR) <xref target="CGR"/>, and to related work such as
+          CGR-UCoP, a CGR extension for uncertain contact plans
+          <xref target="Raverta21"/>. CPB
           is a cross-protocol metadata container. It is not a replacement
           for any of these algorithms and not a shared forwarding procedure.
           Each algorithm keeps its own mechanics and may consume or produce
@@ -559,7 +560,8 @@ metric-type = &(
 ]]></sourcecode>
         </figure>
         <t><strong>Note on bstr .cborseq embedding:</strong> The CDDL
-          .cborseq control operator (<xref target="RFC8742"/>) indicates
+          .cborseq control operator (<xref target="RFC8610"/>, Section 3.8.4)
+          indicates
           that the byte string contains a CBOR sequence whose items match
           cpb-sequence, in order, with no surrounding array. The plain
           <tt>bstr</tt> alternative in the extension-block binding matches
@@ -778,7 +780,8 @@ metric-type = &(
           <t>
             CRC Type and CRC are defined in <xref target="RFC9171"/>
             Sections 4.2.1 and 4.2.2. Their placement in the canonical
-            bundle block array is specified in Section 4.3.2. The CRC is
+            bundle block array is specified in <xref target="RFC9171"/>
+            Section 4.3.2. The CRC is
             optional:
           </t>
           <ul>
@@ -831,7 +834,7 @@ metric-type = &(
             <li>Implementations <bcp14>MAY</bcp14> use values in the 192-255
                 range, which the registry reserves for Private and/or
                 Experimental Use (<xref target="RFC9171"/>
-                Section 4.3.2)</li>
+                Section 9.1)</li>
             <li>The example hex dump uses code 200 (0xC8) for illustration</li>
             <li>Production deployments <bcp14>SHOULD</bcp14> use the
                 IANA-assigned code</li>
@@ -842,7 +845,7 @@ metric-type = &(
           <t>
             Routers that do not recognize the CPB block type code process
             the canonical block as specified in <xref target="RFC9171"/>
-            Section 4.2.4:
+            Section 5.6 (Step 4):
           </t>
           <ol>
             <li>Read the block processing control flags (the third element
@@ -854,8 +857,8 @@ metric-type = &(
                 RFC 9171 Appendix B CDDL names
                 "block-must-be-removed-from-bundle-if-it-cannot-be-processed".
                 Both names refer to the same bit; where they differ in
-                wording, the Section 4.2.4 text governs, as Appendix B
-                itself states.</li>
+                wording, the Section 4.2.4 text governs, as RFC 9171
+                Appendix B itself states.</li>
           </ol>
           <t>Consequently:</t>
           <ul>
@@ -919,9 +922,8 @@ metric-type = &(
           To mitigate DoS risks from oversized arrays on
           low-bandwidth or constrained links, senders <bcp14>SHOULD NOT</bcp14>
           produce per-path arrays larger than 8 entries. Receivers in
-          constrained deployments <bcp14>SHOULD</bcp14> enforce a local limit
-          (default 8) and treat excess entries as malformed for that link,
-          logging the event under <xref target="op-logging"/>.
+          constrained deployments apply the local limit specified for
+          Field 1 in <xref target="block-structure"/>.
           This guidance is normative for resource protection. The CDDL
           for field 1 is <tt>[* path-entry]</tt> (unbounded); the limit
           of 8 is prose, not a CDDL constraint.
@@ -990,7 +992,7 @@ metric-type = &(
             <artwork type="ascii-art"><![CDATA[
 Major Type:      7 (floating-point or simple)
 Additional Info: 25 (16-bit IEEE 754 float)
-Total Bytes:     3 (tag byte 0xF9 + 2 float bytes)
+Total Bytes:     3 (initial byte 0xF9 + 2 float bytes)
 ]]></artwork>
           </figure>
         </section>
@@ -1835,8 +1837,7 @@ A3                   ; cpb-data: map with 3 entries
         <t>
           Implementations <bcp14>SHOULD</bcp14> publish concrete
           profiling numbers (CPU cycles per CPB, memory delta, etc.)
-          alongside interoperability reports, per the guidance in
-          <xref target="RFC7942"/>.
+          alongside interoperability reports.
         </t>
       </section>
       <section anchor="op-logging">
@@ -2515,7 +2516,7 @@ A3                   ; cpb-data: map with 3 entries
           algorithms in use, and the deployment topology, and are not
           provided in this document. Implementations
           <bcp14>SHOULD</bcp14> publish their measured overhead alongside
-          interoperability reports per <xref target="RFC7942"/>.
+          interoperability reports.
         </t>
       </section>
     </section>
@@ -2742,19 +2743,9 @@ A3                   ; cpb-data: map with 3 entries
       <reference anchor="IPNSIG2023" target="https://www.ipnsig.org/_files/ugd/d716c2_5df0d50ff8ab466380dadc75e166cfcf.pdf">
         <front>
           <title>Solar System Internet Architecture and Governance -- from the Moon to Mars and beyond</title>
-          <author initials="Y." surname="Kaneko" fullname="Y. Kaneko"/>
-          <author initials="V." surname="Cerf" fullname="V. Cerf"/>
-          <author initials="H." surname="Tabunshchyk" fullname="H. Tabunshchyk"/>
-          <author initials="S." surname="Burleigh" fullname="S. Burleigh"/>
-          <author initials="M." surname="Blanchet" fullname="M. Blanchet"/>
-          <author initials="K." surname="Scott" fullname="K. Scott"/>
-          <author initials="K." surname="Suzuki" fullname="K. Suzuki"/>
-          <author initials="O." surname="Garcia" fullname="O. Garcia"/>
-          <author initials="L." surname="Chappell" fullname="L. Chappell"/>
-          <author initials="H." surname="Danielson" fullname="H. Danielson"/>
-          <author initials="S." surname="Pace" fullname="S. Pace"/>
-          <author initials="J." surname="Green" fullname="J. Green"/>
-          <author initials="J." surname="Schier" fullname="J. Schier"/>
+          <author>
+            <organization>Interplanetary Networking Special Interest Group (IPNSIG)</organization>
+          </author>
           <date year="2023" month="September"/>
           <abstract>
             <t>IPNSIG (Interplanetary Chapter of the Internet Society). See in particular Section 4.2, "Routing and Forwarding".</t>
@@ -2855,13 +2846,13 @@ A3                   ; cpb-data: map with 3 entries
         <seriesInfo name="Internet-Draft" value="draft-burleigh-dtnrg-cgr-01"/>
         <refcontent>Expired</refcontent>
       </reference>
-      <reference anchor="I-D.ietf-dtn-bpsec-cose" target="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-21">
+      <reference anchor="I-D.ietf-dtn-bpsec-cose" target="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bpsec-cose-22">
         <front>
           <title>Bundle Protocol Security (BPSec) COSE Context</title>
           <author initials="B." surname="Sipos" fullname="B. Sipos"/>
-          <date year="2026" month="December" day="4"/>
+          <date year="2026" month="December" day="10"/>
         </front>
-        <seriesInfo name="Internet-Draft" value="draft-ietf-dtn-bpsec-cose-21"/>
+        <seriesInfo name="Internet-Draft" value="draft-ietf-dtn-bpsec-cose-22"/>
         <refcontent>Work in Progress</refcontent>
       </reference>
       <reference anchor="I-D.ietf-dtn-bp-sand" target="https://datatracker.ietf.org/doc/html/draft-ietf-dtn-bp-sand-05">
@@ -2960,7 +2951,7 @@ A3                   ; cpb-data: map with 3 entries
           <li>CPB Metric Types registry with private-use range 192-255;
               metric applicability, lifetime, and precedence rules.</li>
           <li>BPSec integrity models (append-only and strip-and-replace);
-              BCB encryption of CPB prohibited for routing use;
+              BCB encryption of CPB prohibited;
               authenticated bundle and producer binding.</li>
           <li>Relationship to PRoPHET, MaxProp, RAPID, Spray-and-Wait, CGR,
               DTNMA, SAND, and BPv7 updates (RFC 9713, RFC 9758).</li>
